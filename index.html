@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Petty Cash Statement</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+    .modal-bg { background-color: rgba(0, 0, 0, 0.6); }
+  </style>
+</head>
+<body class="text-gray-800 pb-12">
+
+  <!-- Loading Screen -->
+  <div id="loader" class="fixed inset-0 bg-white flex flex-col items-center justify-center z-50">
+    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-3"></div>
+    <p class="text-gray-500 font-medium">Loading Statement...</p>
+  </div>
+
+  <!-- Error Screen -->
+  <div id="errorBox" class="hidden max-w-md mx-auto mt-20 p-6 bg-white rounded-xl shadow text-center">
+    <i class="fa-solid fa-circle-exclamation text-red-500 text-4xl mb-3"></i>
+    <h2 class="text-lg font-bold text-gray-800">Unable to Load Statement</h2>
+    <p id="errorMsg" class="text-sm text-gray-500 mt-1"></p>
+  </div>
+
+  <!-- Main Container -->
+  <div id="app" class="hidden max-w-2xl mx-auto px-4 pt-6">
+    
+    <!-- Header (Shop Logo, Name, Headline) -->
+    <div class="bg-white rounded-2xl shadow-sm p-5 mb-4 flex items-center justify-between border border-gray-100">
+      <div class="flex items-center space-x-3.5">
+        <img id="shopLogo" src="" alt="Logo" class="hidden w-14 h-14 rounded-xl object-cover border border-gray-200">
+        <div>
+          <h1 id="shopName" class="text-xl font-bold text-gray-900 leading-tight"></h1>
+          <p id="shopHeadline" class="text-xs text-gray-500 mt-0.5"></p>
+        </div>
+      </div>
+      <div class="text-right">
+        <span class="inline-block bg-green-100 text-green-700 text-[10px] font-semibold px-2.5 py-1 rounded-full">LIVE</span>
+        <p id="lastUpdated" class="text-[10px] text-gray-400 mt-1"></p>
+      </div>
+    </div>
+
+    <!-- Expandable Available Balance Card -->
+    <div onclick="toggleSummary()" class="bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-2xl shadow-md p-5 mb-5 cursor-pointer transition hover:shadow-lg">
+      <div class="flex justify-between items-center">
+        <div>
+          <p id="balanceLabel" class="text-blue-100 text-xs font-medium uppercase tracking-wider">Available Balance in Hand</p>
+          <h2 class="text-3xl font-bold mt-1">AED <span id="availBalance">0.00</span></h2>
+        </div>
+        <div class="bg-white/20 p-2.5 rounded-full">
+          <i id="summaryChevron" class="fa-solid fa-chevron-down text-white transition-transform duration-200"></i>
+        </div>
+      </div>
+      <p class="text-[11px] text-blue-200 mt-2"><i class="fa-solid fa-circle-info mr-1"></i> Tap card to view breakdown</p>
+
+      <!-- Expandable Summary Details -->
+      <div id="summaryDetails" class="hidden mt-4 pt-4 border-t border-blue-500/50 grid grid-cols-3 gap-2 text-center">
+        <div class="bg-white/10 rounded-xl p-2.5">
+          <p class="text-[10px] text-blue-100">Opening Bal</p>
+          <p class="text-sm font-bold mt-0.5">AED <span id="sumOpening">0.00</span></p>
+        </div>
+        <div class="bg-white/10 rounded-xl p-2.5">
+          <p class="text-[10px] text-blue-100">New Cash In</p>
+          <p class="text-sm font-bold text-green-300 mt-0.5">+ <span id="sumCashIn">0.00</span></p>
+        </div>
+        <div class="bg-white/10 rounded-xl p-2.5">
+          <p class="text-[10px] text-blue-100">Total Expense</p>
+          <p class="text-sm font-bold text-red-200 mt-0.5">- <span id="sumExpense">0.00</span></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active / Current Statement Section -->
+    <div id="currentStatementBox" class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mb-5">
+      <div class="p-4 border-b border-gray-100 flex flex-wrap justify-between items-center gap-2 bg-gray-50/60">
+        <div>
+          <div class="flex items-center space-x-2">
+            <span id="currStmtId" class="font-bold text-sm text-gray-800"></span>
+            <span id="currStmtBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full"></span>
+          </div>
+          <p id="currStmtPeriod" class="text-xs text-gray-500 mt-0.5"></p>
+        </div>
+        <button onclick="downloadPDF('current')" class="bg-blue-50 hover:bg-blue-100 text-blue-600 text-xs font-semibold px-3 py-2 rounded-lg flex items-center space-x-1.5 transition">
+          <i class="fa-solid fa-file-pdf"></i>
+          <span>Share PDF</span>
+        </button>
+      </div>
+
+      <!-- Filter Tabs -->
+      <div class="flex border-b border-gray-100 px-4 pt-2 space-x-4 text-xs font-semibold">
+        <button onclick="filterTx('All')" id="tabAll" class="pb-2 border-b-2 border-blue-600 text-blue-600">All</button>
+        <button onclick="filterTx('Cash In')" id="tabIn" class="pb-2 border-b-2 border-transparent text-gray-500">Cash In</button>
+        <button onclick="filterTx('Cash Out')" id="tabOut" class="pb-2 border-b-2 border-transparent text-gray-500">Cash Out</button>
+      </div>
+
+      <!-- Transactions List -->
+      <div id="txList" class="divide-y divide-gray-100"></div>
+    </div>
+
+    <!-- Toggle Old Statements Button -->
+    <button onclick="toggleOldStatements()" class="w-full bg-white hover:bg-gray-50 text-gray-700 font-semibold text-sm py-3.5 px-4 rounded-xl shadow-sm border border-gray-200 flex justify-between items-center transition">
+      <span><i class="fa-solid fa-clock-rotate-left text-gray-400 mr-2"></i> Old Statements / History (<span id="oldCount">0</span>)</span>
+      <i id="oldChevron" class="fa-solid fa-chevron-down text-gray-400 transition-transform"></i>
+    </button>
+
+    <!-- Old Statements List (Hidden by default) -->
+    <div id="oldStatementsList" class="hidden mt-3 space-y-2.5"></div>
+
+  </div>
+
+  <!-- Old Statement Details Modal (Popup) -->
+  <div id="stmtModal" class="hidden fixed inset-0 modal-bg z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-xl overflow-hidden">
+      <div class="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+        <div>
+          <h3 id="modalStmtId" class="font-bold text-gray-800"></h3>
+          <p id="modalStmtPeriod" class="text-xs text-gray-500"></p>
+        </div>
+        <div class="flex items-center space-x-2">
+          <button onclick="downloadPDF('modal')" class="bg-blue-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center space-x-1">
+            <i class="fa-solid fa-file-pdf"></i>
+            <span>PDF</span>
+          </button>
+          <button onclick="closeModal('stmtModal')" class="text-gray-400 hover:text-gray-600 p-1">
+            <i class="fa-solid fa-xmark text-xl"></i>
+          </button>
+        </div>
+      </div>
+      
+      <!-- Modal Summary -->
+      <div class="grid grid-cols-4 gap-2 p-3 bg-blue-50/50 text-center border-b border-gray-100 text-xs">
+        <div><p class="text-gray-400 text-[10px]">Opening</p><p id="mOpen" class="font-bold"></p></div>
+        <div><p class="text-gray-400 text-[10px]">Cash In</p><p id="mIn" class="font-bold text-green-600"></p></div>
+        <div><p class="text-gray-400 text-[10px]">Expense</p><p id="mOut" class="font-bold text-red-600"></p></div>
+        <div><p class="text-gray-400 text-[10px]">Closing</p><p id="mClose" class="font-bold text-blue-600"></p></div>
+      </div>
+
+      <div id="modalTxList" class="p-4 overflow-y-auto divide-y divide-gray-100 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- Receipt Image Popup -->
+  <div id="receiptModal" class="hidden fixed inset-0 modal-bg z-50 flex items-center justify-center p-4" onclick="closeModal('receiptModal')">
+    <div class="bg-white rounded-2xl max-w-md w-full p-3 shadow-xl" onclick="event.stopPropagation()">
+      <div class="flex justify-between items-center pb-2 mb-2 border-b">
+        <span class="font-semibold text-sm">Receipt / Bill Photo</span>
+        <button onclick="closeModal('receiptModal')" class="text-gray-500 hover:text-gray-800"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <img id="receiptImg" src="" alt="Receipt" class="w-full max-h-[70vh] object-contain rounded-lg bg-gray-100">
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbwJ-bQ_QL2ve9jAZf1iyl_OL_A5A0LIt8lwMnEYIVhWaC8UqhlF7EumOfSBb2_RqAU/exec";
+    
+    let appData = null;
+    let activeStmt = null;
+    let modalStmt = null;
+    let currentFilter = 'All';
+
+    // Get Shop ID from URL (?shop=SHOP01)
+    const urlParams = new URLSearchParams(window.location.search);
+    const shopId = urlParams.get('shop');
+
+    async function init() {
+      if (!shopId) {
+        showError("Shop ID is missing in the link. Please use a valid shop link (e.g., ?shop=SHOP01).");
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_URL}?shop=${encodeURIComponent(shopId)}`);
+        const data = await response.json();
+
+        if (data.error) {
+          showError(data.error);
+          return;
+        }
+
+        appData = data;
+        renderApp();
+      } catch (err) {
+        showError("Failed to fetch data. Please check your internet connection.");
+      }
+    }
+
+    function showError(msg) {
+      document.getElementById('loader').classList.add('hidden');
+      document.getElementById('errorBox').classList.remove('hidden');
+      document.getElementById('errorMsg').innerText = msg;
+    }
+
+    function renderApp() {
+      document.getElementById('loader').classList.add('hidden');
+      document.getElementById('app').classList.remove('hidden');
+
+      // 1. Header
+      document.getElementById('shopName').innerText = appData.shop.shop_name;
+      document.getElementById('shopHeadline').innerText = appData.shop.headline || "Petty Cash Statement";
+      document.getElementById('lastUpdated').innerText = appData.last_updated;
+
+      if (appData.shop.logo_url) {
+        const logo = document.getElementById('shopLogo');
+        logo.src = appData.shop.logo_url;
+        logo.classList.remove('hidden');
+      }
+
+      // 2. Identify Latest/Open Statement & Old Statements
+      if (!appData.statements || appData.statements.length === 0) {
+        document.getElementById('currentStatementBox').innerHTML = `<p class="p-6 text-center text-sm text-gray-500">No statements found for this shop.</p>`;
+        return;
+      }
+
+      activeStmt = appData.statements[0];
+      const oldStmts = appData.statements.slice(1);
+
+      // Update Balance Card
+      document.getElementById('availBalance').innerText = activeStmt.closing_balance.toFixed(2);
+      document.getElementById('sumOpening').innerText = activeStmt.opening_balance.toFixed(2);
+      document.getElementById('sumCashIn').innerText = activeStmt.total_cash_in.toFixed(2);
+      document.getElementById('sumExpense').innerText = activeStmt.total_cash_out.toFixed(2);
+
+      if (activeStmt.status !== "Open") {
+        document.getElementById('balanceLabel').innerText = "Closing Balance (Last Statement)";
+      }
+
+      // Update Current Statement Header
+      document.getElementById('currStmtId').innerText = activeStmt.statement_id;
+      const badge = document.getElementById('currStmtBadge');
+      badge.innerText = activeStmt.status;
+      badge.className = activeStmt.status === "Open"
+        ? "text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700"
+        : "text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-200 text-gray-700";
+
+      const toDateText = activeStmt.to_date ? activeStmt.to_date : "Present";
+      document.getElementById('currStmtPeriod').innerText = `${activeStmt.from_date} to ${toDateText}`;
+
+      // Render Transactions
+      renderTransactions(activeStmt.transactions, 'txList');
+
+      // Render Old Statements
+      document.getElementById('oldCount').innerText = oldStmts.length;
+      const oldContainer = document.getElementById('oldStatementsList');
+      oldContainer.innerHTML = oldStmts.map((st, index) => `
+        <div onclick="openStmtModal(${index + 1})" class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex justify-between items-center cursor-pointer hover:bg-gray-50 transition">
+          <div>
+            <div class="flex items-center space-x-2">
+              <span class="font-bold text-sm text-gray-800">${st.statement_id}</span>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">${st.status}</span>
+            </div>
+            <p class="text-xs text-gray-500 mt-0.5">${st.from_date} to ${st.to_date || '-'}</p>
+          </div>
+          <div class="text-right">
+            <p class="text-[10px] text-gray-400">Closing Bal</p>
+            <p class="font-bold text-sm text-blue-600">AED ${st.closing_balance.toFixed(2)}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderTransactions(txs, containerId) {
+      const container = document.getElementById(containerId);
+      const filtered = containerId === 'txList' && currentFilter !== 'All'
+        ? txs.filter(t => t.type === currentFilter)
+        : txs;
+
+      if (!filtered || filtered.length === 0) {
+        container.innerHTML = `<p class="p-6 text-center text-xs text-gray-400">No transactions to display.</p>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(tx => {
+        const isIn = tx.type === "Cash In";
+        const amountColor = isIn ? "text-green-600" : "text-red-600";
+        const sign = isIn ? "+" : "-";
+        const icon = isIn ? "fa-arrow-down text-green-600 bg-green-50" : "fa-arrow-up text-red-600 bg-red-50";
+
+        const receiptBtn = tx.receipt_url
+          ? `<button onclick="viewReceipt('${tx.receipt_url}')" class="mt-1 inline-flex items-center text-[11px] text-blue-600 hover:underline"><i class="fa-solid fa-image mr-1"></i> View Bill</button>`
+          : '';
+
+        return `
+          <div class="p-4 flex items-center justify-between hover:bg-gray-50/50 transition">
+            <div class="flex items-start space-x-3">
+              <div class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${icon}">
+                <i class="fa-solid ${isIn ? 'fa-arrow-down' : 'fa-arrow-up'} text-xs"></i>
+              </div>
+              <div>
+                <p class="text-sm font-semibold text-gray-800">${tx.category}</p>
+                <p class="text-xs text-gray-500">${tx.description || ''}</p>
+                <p class="text-[10px] text-gray-400 mt-0.5">${tx.date} • ${tx.transaction_id}</p>
+                ${receiptBtn}
+              </div>
+            </div>
+            <div class="text-right shrink-0 ml-2">
+              <p class="text-sm font-bold ${amountColor}">${sign} ${tx.amount.toFixed(2)}</p>
+              <p class="text-[10px] text-gray-400">AED</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function filterTx(type) {
+      currentFilter = type;
+      ['All', 'Cash In', 'Cash Out'].forEach(t => {
+        const btn = document.getElementById(t === 'All' ? 'tabAll' : (t === 'Cash In' ? 'tabIn' : 'tabOut'));
+        if (t === type) {
+          btn.className = "pb-2 border-b-2 border-blue-600 text-blue-600";
+        } else {
+          btn.className = "pb-2 border-b-2 border-transparent text-gray-500";
+        }
+      });
+      renderTransactions(activeStmt.transactions, 'txList');
+    }
+
+    function toggleSummary() {
+      const details = document.getElementById('summaryDetails');
+      const chev = document.getElementById('summaryChevron');
+      details.classList.toggle('hidden');
+      chev.classList.toggle('rotate-180');
+    }
+
+    function toggleOldStatements() {
+      const list = document.getElementById('oldStatementsList');
+      const chev = document.getElementById('oldChevron');
+      list.classList.toggle('hidden');
+      chev.classList.toggle('rotate-180');
+    }
+
+    function openStmtModal(stmtIndex) {
+      modalStmt = appData.statements[stmtIndex];
+      document.getElementById('modalStmtId').innerText = modalStmt.statement_id;
+      document.getElementById('modalStmtPeriod').innerText = `${modalStmt.from_date} to ${modalStmt.to_date || '-'}`;
+      document.getElementById('mOpen').innerText = modalStmt.opening_balance.toFixed(2);
+      document.getElementById('mIn').innerText = modalStmt.total_cash_in.toFixed(2);
+      document.getElementById('mOut').innerText = modalStmt.total_cash_out.toFixed(2);
+      document.getElementById('mClose').innerText = modalStmt.closing_balance.toFixed(2);
+
+      renderTransactions(modalStmt.transactions, 'modalTxList');
+      document.getElementById('stmtModal').classList.remove('hidden');
+    }
+
+    function viewReceipt(url) {
+      document.getElementById('receiptImg').src = url;
+      document.getElementById('receiptModal').classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // Generate Clean PDF
+    function downloadPDF(source) {
+      const st = source === 'modal' ? modalStmt : activeStmt;
+      if (!st) return;
+
+      const rows = st.transactions.map(t => `
+        <tr style="border-bottom: 1px solid #eee;">
+          <td style="padding: 8px; font-size: 11px;">${t.date}</td>
+          <td style="padding: 8px; font-size: 11px;"><strong>${t.category}</strong><br><span style="color:#666; font-size:10px;">${t.description || ''}</span></td>
+          <td style="padding: 8px; font-size: 11px;">${t.type}</td>
+          <td style="padding: 8px; font-size: 11px; text-align: right; color: ${t.type === 'Cash In' ? '#16a34a' : '#dc2626'}; font-weight: bold;">
+            ${t.type === 'Cash In' ? '+' : '-'} ${t.amount.toFixed(2)}
+          </td>
+        </tr>
+      `).join('');
+
+      const htmlContent = `
+        <div style="font-family: Arial, sans-serif; padding: 20px; color: #333;">
+          <div style="border-bottom: 2px solid #2563eb; padding-bottom: 10px; margin-bottom: 15px;">
+            <h2 style="margin: 0; color: #111;">${appData.shop.shop_name}</h2>
+            <p style="margin: 2px 0 0 0; font-size: 12px; color: #666;">${appData.shop.headline || 'Petty Cash Statement'}</p>
+          </div>
+          
+          <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 15px; background: #f8fafc; padding: 10px; border-radius: 6px;">
+            <div>
+              <strong>Statement ID:</strong> ${st.statement_id}<br>
+              <strong>Period:</strong> ${st.from_date} to ${st.to_date || 'Present'}
+            </div>
+            <div style="text-align: right;">
+              <strong>Status:</strong> ${st.status}<br>
+              <strong>Generated:</strong> ${appData.last_updated}
+            </div>
+          </div>
+
+          <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; text-align: center; font-size: 12px;">
+            <tr style="background: #eff6ff;">
+              <td style="padding: 10px; border: 1px solid #dbeafe;"><strong>Opening Balance</strong><br>AED ${st.opening_balance.toFixed(2)}</td>
+              <td style="padding: 10px; border: 1px solid #dbeafe; color: #16a34a;"><strong>Total Cash In</strong><br>AED ${st.total_cash_in.toFixed(2)}</td>
+              <td style="padding: 10px; border: 1px solid #dbeafe; color: #dc2626;"><strong>Total Expense</strong><br>AED ${st.total_cash_out.toFixed(2)}</td>
+              <td style="padding: 10px; border: 1px solid #dbeafe; color: #2563eb;"><strong>Closing Balance</strong><br>AED ${st.closing_balance.toFixed(2)}</td>
+            </tr>
+          </table>
+
+          <table style="width: 100%; border-collapse: collapse;">
+            <thead>
+              <tr style="background: #f1f5f9; text-align: left; font-size: 11px;">
+                <th style="padding: 8px;">Date</th>
+                <th style="padding: 8px;">Details</th>
+                <th style="padding: 8px;">Type</th>
+                <th style="padding: 8px; text-align: right;">Amount (AED)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      const opt = {
+        margin: 0.3,
+        filename: `${appData.shop.shop_name}_${st.statement_id}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+      };
+
+      html2pdf().set(opt).from(htmlContent).save();
+    }
+
+    init();
+  </script>
+</body>
+</html>
