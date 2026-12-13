@@ -10,7 +10,7 @@
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
     body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
-    .modal-bg { background-color: rgba(15, 23, 42, 0.7); backdrop-filter: blur(2px); }
+    .modal-bg { background-color: rgba(15, 23, 42, 0.65); backdrop-filter: blur(2px); }
     .glass-header { background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(12px); }
   </style>
 </head>
@@ -29,27 +29,26 @@
         <i class="fa-solid fa-link-slash text-2xl"></i>
       </div>
       <h2 class="text-lg font-bold text-slate-900">Invalid Link</h2>
-      <p id="errorSubMsg" class="text-xs text-slate-500 mt-1.5">This link is invalid or no longer active.</p>
-      <button onclick="location.reload()" class="mt-4 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-4 py-2 rounded-lg transition">Retry</button>
+      <p class="text-xs text-slate-500 mt-1.5">This link is invalid or no longer active.</p>
     </div>
   </div>
 
   <!-- Main App Wrapper -->
   <div id="app" class="hidden">
     
-    <!-- Sticky Top Header -->
+    <!-- Sticky Top Header with Subtle Bottom Shadow & Accent Line -->
     <header class="sticky top-0 z-40 glass-header border-b border-slate-200/90 shadow-xs">
-      <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between">
-        <div class="flex items-center space-x-3 min-w-0">
-          <img id="shopLogo" src="" alt="Logo" class="hidden w-10 h-10 sm:w-11 sm:h-11 rounded-xl object-cover ring-1 ring-slate-200 shadow-2xs shrink-0">
-          <div class="min-w-0">
-            <h1 id="shopName" class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight tracking-tight truncate"></h1>
-            <p id="shopHeadline" class="text-[11px] font-medium text-slate-500 mt-0.5 truncate"></p>
+      <div class="max-w-2xl mx-auto px-4 py-3.5 flex items-center justify-between">
+        <div class="flex items-center space-x-3.5">
+          <img id="shopLogo" src="" alt="Logo" class="hidden w-11 h-11 rounded-xl object-cover ring-1 ring-slate-200 shadow-2xs shrink-0">
+          <div>
+            <h1 id="shopName" class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight tracking-tight"></h1>
+            <p id="shopHeadline" class="text-[11px] font-medium text-slate-500 mt-0.5"></p>
           </div>
         </div>
         <div class="text-right shrink-0 ml-2">
           <span class="inline-flex items-center bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[10px] font-bold px-2 py-0.5 rounded-full">
-            <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full mr-1 animate-pulse"></span>LIVE
+            <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full mr-1.5 animate-pulse"></span>LIVE
           </span>
           <p id="lastUpdated" class="text-[10px] text-slate-400 mt-1 font-medium"></p>
         </div>
@@ -57,69 +56,71 @@
     </header>
 
     <!-- Scrollable Body Content -->
-    <main class="max-w-2xl mx-auto px-3.5 sm:px-4 pt-4 sm:pt-5">
+    <main class="max-w-2xl mx-auto px-4 pt-5">
       
       <!-- Expandable Available Balance Card -->
-      <div onclick="toggleSummary()" class="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white rounded-2xl shadow-md p-4 sm:p-5 mb-4 sm:mb-5 cursor-pointer transition-all duration-200 hover:shadow-lg border border-slate-800">
+      <div onclick="toggleSummary()" class="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white rounded-2xl shadow-md p-5 mb-5 cursor-pointer transition-all duration-200 hover:shadow-lg border border-slate-800">
         <div class="flex justify-between items-center">
           <div>
             <p id="balanceLabel" class="text-slate-300 text-[11px] font-semibold uppercase tracking-wider">Available Balance in Hand</p>
-            <h2 class="text-2xl sm:text-3xl font-extrabold mt-1 tracking-tight">AED <span id="availBalance">0.00</span></h2>
+            <h2 class="text-3xl font-extrabold mt-1 tracking-tight">AED <span id="availBalance">0.00</span></h2>
           </div>
           <div class="bg-white/10 hover:bg-white/15 p-2.5 rounded-full transition">
             <i id="summaryChevron" class="fa-solid fa-chevron-down text-slate-200 transition-transform duration-200"></i>
           </div>
         </div>
-        <p class="text-[11px] text-slate-400 mt-2 flex items-center">
+        <p class="text-[11px] text-slate-400 mt-2.5 flex items-center">
           <i class="fa-solid fa-circle-info mr-1.5 text-blue-400"></i> Tap card to view breakdown
         </p>
 
         <!-- Expandable Summary Details -->
-        <div id="summaryDetails" class="hidden mt-4 pt-3.5 border-t border-white/10 grid grid-cols-3 gap-2 text-center">
-          <div class="bg-white/5 rounded-xl p-2 border border-white/5">
-            <p class="text-[10px] text-slate-400 uppercase tracking-wider">Opening</p>
+        <div id="summaryDetails" class="hidden mt-4 pt-4 border-t border-white/10 grid grid-cols-3 gap-2.5 text-center">
+          <div class="bg-white/5 rounded-xl p-2.5 border border-white/5">
+            <p class="text-[10px] text-slate-400 uppercase tracking-wider">Opening Bal</p>
             <p class="text-xs sm:text-sm font-bold mt-1 text-white">AED <span id="sumOpening">0.00</span></p>
           </div>
-          <div class="bg-white/5 rounded-xl p-2 border border-white/5">
-            <p class="text-[10px] text-slate-400 uppercase tracking-wider">Cash In</p>
+          <div class="bg-white/5 rounded-xl p-2.5 border border-white/5">
+            <p class="text-[10px] text-slate-400 uppercase tracking-wider">New Cash In</p>
             <p class="text-xs sm:text-sm font-bold text-emerald-400 mt-1">+ <span id="sumCashIn">0.00</span></p>
           </div>
-          <div class="bg-white/5 rounded-xl p-2 border border-white/5">
-            <p class="text-[10px] text-slate-400 uppercase tracking-wider">Expense</p>
+          <div class="bg-white/5 rounded-xl p-2.5 border border-white/5">
+            <p class="text-[10px] text-slate-400 uppercase tracking-wider">Total Expense</p>
             <p class="text-xs sm:text-sm font-bold text-rose-400 mt-1">- <span id="sumExpense">0.00</span></p>
           </div>
         </div>
       </div>
 
-      <!-- Active / Current Statement Section -->
+      <!-- Active / Current Statement Section (Clean Corporate Standard Design) -->
       <div id="currentStatementBox" class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden mb-5">
         
-        <!-- Ultra-Clean Mobile Friendly Header -->
-        <div class="p-3.5 sm:p-4 border-b border-slate-200 bg-slate-50/80">
+        <!-- Standard Clean Statement Header -->
+        <div class="p-4 sm:p-5 border-b border-slate-200 bg-slate-50/70">
+          <!-- Top Row: Statement ID + Status Dot on Left, Clean Share PDF Button on Right -->
           <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center space-x-2 min-w-0">
-              <div class="w-1 h-4 bg-blue-600 rounded-full shrink-0"></div>
-              <span id="currStmtId" class="font-bold text-xs sm:text-sm text-slate-900 tracking-tight truncate"></span>
-              <span id="currStmtBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-md shrink-0"></span>
+            <div class="flex items-center space-x-2.5">
+              <div class="w-1 h-5 bg-blue-600 rounded-full"></div>
+              <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Statement</span>
+              <span id="currStmtId" class="font-bold text-sm text-slate-900 tracking-tight"></span>
+              <span id="currStmtBadge" class="inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded-md"></span>
             </div>
             
-            <button onclick="downloadPDF('current')" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 hover:border-slate-400 text-xs font-bold px-2.5 py-1.5 rounded-lg shadow-2xs flex items-center space-x-1.5 transition cursor-pointer shrink-0">
-              <i class="fa-solid fa-share-nodes text-blue-600 text-xs"></i>
-              <span>PDF</span>
+            <button onclick="downloadPDF('current')" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 hover:border-slate-400 text-xs font-semibold px-3 py-1.5 rounded-lg shadow-2xs flex items-center space-x-1.5 transition cursor-pointer">
+              <i class="fa-solid fa-arrow-up-from-bracket text-blue-600 text-[11px]"></i>
+              <span>Share PDF</span>
             </button>
           </div>
 
-          <!-- Clean Period Row -->
-          <div class="mt-2.5 pt-2.5 border-t border-slate-200/60 flex items-center justify-between text-xs">
-            <span class="text-slate-400 font-medium text-[11px] flex items-center">
-              <i class="fa-regular fa-calendar mr-1.5"></i>Period
+          <!-- Bottom Row: Clean Period Line -->
+          <div class="mt-3 pt-2.5 border-t border-slate-200/60 flex items-center justify-between text-xs">
+            <span class="text-slate-400 font-medium flex items-center">
+              <i class="fa-regular fa-calendar-days mr-1.5 text-slate-400"></i>Period:
             </span>
-            <div id="currStmtPeriod" class="font-semibold text-slate-700 flex items-center gap-1.5 text-[11px] sm:text-xs"></div>
+            <div id="currStmtPeriod" class="font-semibold text-slate-700 flex items-center gap-1.5"></div>
           </div>
         </div>
 
         <!-- Filter Tabs -->
-        <div class="flex border-b border-slate-100 px-4 pt-2.5 space-x-6 text-xs font-bold bg-white">
+        <div class="flex border-b border-slate-100 px-4 sm:px-5 pt-2.5 space-x-6 text-xs font-bold bg-white">
           <button onclick="filterTx('All')" id="tabAll" class="pb-2.5 border-b-2 border-blue-600 text-blue-600 transition">All</button>
           <button onclick="filterTx('Cash In')" id="tabIn" class="pb-2.5 border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition">Cash In</button>
           <button onclick="filterTx('Cash Out')" id="tabOut" class="pb-2.5 border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition">Cash Out</button>
@@ -147,19 +148,19 @@
   </div>
 
   <!-- Old Statement Details Modal (Popup) -->
-  <div id="stmtModal" class="hidden fixed inset-0 modal-bg z-50 flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200">
-      <div class="p-3.5 sm:p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 gap-2">
-        <div class="min-w-0">
+  <div id="stmtModal" class="hidden fixed inset-0 modal-bg z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200">
+      <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
+        <div>
           <div class="flex items-center space-x-2">
-            <div class="w-1 h-4 bg-slate-400 rounded-full shrink-0"></div>
-            <span id="modalStmtId" class="font-bold text-xs sm:text-sm text-slate-900 truncate"></span>
+            <div class="w-1 h-4 bg-slate-400 rounded-full"></div>
+            <span id="modalStmtId" class="font-bold text-sm text-slate-900"></span>
           </div>
-          <div id="modalStmtPeriod" class="text-[11px] font-medium text-slate-500 mt-1 flex items-center gap-1.5"></div>
+          <div id="modalStmtPeriod" class="text-xs font-medium text-slate-500 mt-1 flex items-center gap-1.5"></div>
         </div>
-        <div class="flex items-center space-x-2 shrink-0">
-          <button onclick="downloadPDF('modal')" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold px-2.5 py-1.5 rounded-lg flex items-center space-x-1.5 shadow-2xs">
-            <i class="fa-solid fa-share-nodes text-blue-600 text-xs"></i>
+        <div class="flex items-center space-x-2">
+          <button onclick="downloadPDF('modal')" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center space-x-1.5 shadow-2xs">
+            <i class="fa-solid fa-arrow-up-from-bracket text-blue-600 text-[11px]"></i>
             <span>PDF</span>
           </button>
           <button onclick="closeModal('stmtModal')" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-200/50">
@@ -169,46 +170,25 @@
       </div>
       
       <!-- Modal Summary -->
-      <div class="grid grid-cols-4 gap-1.5 sm:gap-2 p-2.5 sm:p-3 bg-slate-50/50 text-center border-b border-slate-200 text-xs">
-        <div class="bg-white p-2 rounded-lg border border-slate-200/60"><p class="text-slate-400 text-[10px] font-medium">Opening</p><p id="mOpen" class="font-bold text-slate-800 mt-0.5 text-[11px] sm:text-xs"></p></div>
-        <div class="bg-white p-2 rounded-lg border border-slate-200/60"><p class="text-slate-400 text-[10px] font-medium">Cash In</p><p id="mIn" class="font-bold text-emerald-600 mt-0.5 text-[11px] sm:text-xs"></p></div>
-        <div class="bg-white p-2 rounded-lg border border-slate-200/60"><p class="text-slate-400 text-[10px] font-medium">Expense</p><p id="mOut" class="font-bold text-rose-600 mt-0.5 text-[11px] sm:text-xs"></p></div>
-        <div class="bg-blue-50/70 p-2 rounded-lg border border-blue-200/60"><p class="text-blue-600 text-[10px] font-medium">Closing</p><p id="mClose" class="font-bold text-blue-700 mt-0.5 text-[11px] sm:text-xs"></p></div>
+      <div class="grid grid-cols-4 gap-2 p-3 bg-slate-50/50 text-center border-b border-slate-200 text-xs">
+        <div class="bg-white p-2 rounded-lg border border-slate-200/60"><p class="text-slate-400 text-[10px] font-medium">Opening</p><p id="mOpen" class="font-bold text-slate-800 mt-0.5"></p></div>
+        <div class="bg-white p-2 rounded-lg border border-slate-200/60"><p class="text-slate-400 text-[10px] font-medium">Cash In</p><p id="mIn" class="font-bold text-emerald-600 mt-0.5"></p></div>
+        <div class="bg-white p-2 rounded-lg border border-slate-200/60"><p class="text-slate-400 text-[10px] font-medium">Expense</p><p id="mOut" class="font-bold text-rose-600 mt-0.5"></p></div>
+        <div class="bg-blue-50/70 p-2 rounded-lg border border-blue-200/60"><p class="text-blue-600 text-[10px] font-medium">Closing</p><p id="mClose" class="font-bold text-blue-700 mt-0.5"></p></div>
       </div>
 
-      <div id="modalTxList" class="p-3.5 sm:p-4 overflow-y-auto divide-y divide-slate-100 flex-1"></div>
+      <div id="modalTxList" class="p-4 overflow-y-auto divide-y divide-slate-100 flex-1"></div>
     </div>
   </div>
 
-  <!-- Receipt Image Popup with Share Button -->
-  <div id="receiptModal" class="hidden fixed inset-0 modal-bg z-50 flex items-center justify-center p-3 sm:p-4" onclick="closeModal('receiptModal')">
-    <div class="bg-white rounded-2xl max-w-md w-full p-3.5 shadow-2xl border border-slate-200 flex flex-col" onclick="event.stopPropagation()">
+  <!-- Receipt Image Popup -->
+  <div id="receiptModal" class="hidden fixed inset-0 modal-bg z-50 flex items-center justify-center p-4" onclick="closeModal('receiptModal')">
+    <div class="bg-white rounded-2xl max-w-md w-full p-3.5 shadow-2xl border border-slate-200" onclick="event.stopPropagation()">
       <div class="flex justify-between items-center pb-2.5 mb-2.5 border-b border-slate-100">
-        <div>
-          <span class="font-bold text-xs uppercase tracking-wider text-slate-700 flex items-center">
-            <i class="fa-solid fa-receipt mr-1.5 text-blue-600"></i>Invoice / Bill
-          </span>
-          <p id="receiptMeta" class="text-[11px] text-slate-400 mt-0.5"></p>
-        </div>
-        <button onclick="closeModal('receiptModal')" class="text-slate-400 hover:text-slate-800 p-1.5 rounded-lg hover:bg-slate-100">
-          <i class="fa-solid fa-xmark text-lg"></i>
-        </button>
+        <span class="font-bold text-xs uppercase tracking-wider text-slate-600"><i class="fa-solid fa-receipt mr-1.5 text-blue-600"></i>Receipt / Bill</span>
+        <button onclick="closeModal('receiptModal')" class="text-slate-400 hover:text-slate-800 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
-      
-      <div class="bg-slate-100 rounded-xl overflow-hidden flex items-center justify-center min-h-[200px]">
-        <img id="receiptImg" src="" alt="Receipt" class="w-full max-h-[62vh] object-contain">
-      </div>
-
-      <!-- Share / Download Invoice Action Bar -->
-      <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center gap-2">
-        <button id="shareReceiptBtn" onclick="shareCurrentReceipt()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2.5 px-4 rounded-xl shadow-xs flex items-center justify-center space-x-2 transition cursor-pointer">
-          <i class="fa-solid fa-share-nodes"></i>
-          <span>Share Invoice</span>
-        </button>
-        <a id="openReceiptLink" href="" target="_blank" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold py-2.5 px-3.5 rounded-xl flex items-center justify-center transition" title="Open Full Image">
-          <i class="fa-solid fa-up-right-from-square"></i>
-        </a>
-      </div>
+      <img id="receiptImg" src="" alt="Receipt" class="w-full max-h-[70vh] object-contain rounded-xl bg-slate-100">
     </div>
   </div>
 
@@ -219,22 +199,13 @@
     let activeStmt = null;
     let modalStmt = null;
     let currentFilter = 'All';
-    let currentReceiptInfo = { url: "", title: "", date: "", amount: "" };
 
     const urlParams = new URLSearchParams(window.location.search);
     const shopId = urlParams.get('shop');
     const CACHE_KEY = "petty_cash_cache_" + (shopId ? shopId.trim() : "none");
 
-    // Hard failsafe timer: guarantees spinner stops after 12 seconds even on older mobile browsers
-    const hardTimeout = setTimeout(() => {
-      if (!appData && !document.getElementById('loader').classList.contains('hidden')) {
-        showInvalidLink("Server took too long to respond. Please check your connection or retry.");
-      }
-    }, 12000);
-
     async function init() {
       if (!shopId || shopId.trim() === "") {
-        clearTimeout(hardTimeout);
         showInvalidLink();
         return;
       }
@@ -243,7 +214,6 @@
       if (cached) {
         try {
           appData = JSON.parse(cached);
-          clearTimeout(hardTimeout);
           renderApp();
         } catch (e) {
           localStorage.removeItem(CACHE_KEY);
@@ -251,18 +221,8 @@
       }
 
       try {
-        const fetchUrl = API_URL + "?shop=" + encodeURIComponent(shopId.trim());
-        const response = await fetch(fetchUrl);
-        clearTimeout(hardTimeout);
-
-        const text = await response.text();
-        let data;
-        try {
-          data = JSON.parse(text);
-        } catch (parseErr) {
-          if (!appData) showInvalidLink("Invalid response from server.");
-          return;
-        }
+        const response = await fetch(`${API_URL}?shop=${encodeURIComponent(shopId.trim())}`);
+        const data = await response.json();
 
         if (data.error) {
           localStorage.removeItem(CACHE_KEY);
@@ -275,19 +235,15 @@
         localStorage.setItem(CACHE_KEY, JSON.stringify(data));
         renderApp();
       } catch (err) {
-        clearTimeout(hardTimeout);
         if (!appData) {
           showInvalidLink();
         }
       }
     }
 
-    function showInvalidLink(customMsg) {
+    function showInvalidLink() {
       document.getElementById('loader').classList.add('hidden');
       document.getElementById('app').classList.add('hidden');
-      if (customMsg) {
-        document.getElementById('errorSubMsg').innerText = customMsg;
-      }
       document.getElementById('errorBox').classList.remove('hidden');
     }
 
@@ -305,9 +261,10 @@
       document.getElementById('errorBox').classList.add('hidden');
       document.getElementById('app').classList.remove('hidden');
 
-      document.getElementById('shopName').innerText = appData.shop.shop_name || "";
+      // Header
+      document.getElementById('shopName').innerText = appData.shop.shop_name;
       document.getElementById('shopHeadline').innerText = appData.shop.headline || "Petty Cash Statement";
-      document.getElementById('lastUpdated').innerText = appData.last_updated || "";
+      document.getElementById('lastUpdated').innerText = appData.last_updated;
       
       if (appData.shop.logo_url) {
         const logo = document.getElementById('shopLogo');
@@ -317,7 +274,7 @@
         document.getElementById('shopLogo').classList.add('hidden');
       }
 
-      if (!appData.statements || appData.statements.length === 0) {
+      if (appData.statements.length === 0) {
         document.getElementById('currentStatementBox').innerHTML = `<p class="p-8 text-center text-xs font-medium text-slate-400">No statements recorded yet.</p>`;
         return;
       }
@@ -325,15 +282,11 @@
       activeStmt = appData.statements[0];
       const oldStmts = appData.statements.slice(1);
 
-      const closeBal = Number(activeStmt.closing_balance) || 0;
-      const openBal = Number(activeStmt.opening_balance) || 0;
-      const cashIn = Number(activeStmt.total_cash_in) || 0;
-      const cashOut = Number(activeStmt.total_cash_out) || 0;
-
-      document.getElementById('availBalance').innerText = closeBal.toFixed(2);
-      document.getElementById('sumOpening').innerText = openBal.toFixed(2);
-      document.getElementById('sumCashIn').innerText = cashIn.toFixed(2);
-      document.getElementById('sumExpense').innerText = cashOut.toFixed(2);
+      // Update Balance Card
+      document.getElementById('availBalance').innerText = activeStmt.closing_balance.toFixed(2);
+      document.getElementById('sumOpening').innerText = activeStmt.opening_balance.toFixed(2);
+      document.getElementById('sumCashIn').innerText = activeStmt.total_cash_in.toFixed(2);
+      document.getElementById('sumExpense').innerText = activeStmt.total_cash_out.toFixed(2);
 
       if (activeStmt.status !== "Open") {
         document.getElementById('balanceLabel').innerText = "Closing Balance (Last Statement)";
@@ -341,42 +294,43 @@
         document.getElementById('balanceLabel').innerText = "Available Balance in Hand";
       }
 
-      document.getElementById('currStmtId').innerText = activeStmt.statement_id || "";
+      // Current Statement Standard Header
+      document.getElementById('currStmtId').innerText = activeStmt.statement_id;
       const badge = document.getElementById('currStmtBadge');
-      badge.innerText = activeStmt.status || "";
       if (activeStmt.status === "Open") {
-        badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200/80 shrink-0";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 bg-blue-600 rounded-full mr-1.5"></span>Open`;
+        badge.className = "inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200/70";
       } else {
-        badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200 shrink-0";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 bg-slate-500 rounded-full mr-1.5"></span>Closed`;
+        badge.className = "inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200";
       }
 
-      document.getElementById('currStmtPeriod').innerHTML = formatPeriodHTML(activeStmt.from_date || "", activeStmt.to_date || "");
+      document.getElementById('currStmtPeriod').innerHTML = formatPeriodHTML(activeStmt.from_date, activeStmt.to_date);
 
-      renderTransactions(activeStmt.transactions || [], 'txList');
+      // Render Transactions
+      renderTransactions(activeStmt.transactions, 'txList');
 
+      // Render Old Statements
       document.getElementById('oldCount').innerText = oldStmts.length;
       const oldContainer = document.getElementById('oldStatementsList');
-      oldContainer.innerHTML = oldStmts.map((st, index) => {
-        const stClose = Number(st.closing_balance) || 0;
-        return `
-          <div onclick="openStmtModal(${index + 1})" class="bg-white p-3.5 sm:p-4 rounded-2xl shadow-xs border border-slate-200 flex justify-between items-center cursor-pointer hover:border-blue-400 hover:shadow-sm transition gap-2">
-            <div class="min-w-0">
-              <div class="flex items-center space-x-2">
-                <div class="w-1 h-3.5 bg-slate-300 rounded-full shrink-0"></div>
-                <span class="font-bold text-xs text-slate-800 truncate">${st.statement_id}</span>
-                <span class="text-[10px] bg-slate-100 text-slate-500 font-bold px-2 py-0.5 rounded-md border border-slate-200/70 shrink-0">Closed</span>
-              </div>
-              <div class="text-[11px] font-medium text-slate-500 mt-1.5 flex items-center gap-1.5">
-                ${formatPeriodHTML(st.from_date || "", st.to_date || "")}
-              </div>
+      oldContainer.innerHTML = oldStmts.map((st, index) => `
+        <div onclick="openStmtModal(${index + 1})" class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200 flex justify-between items-center cursor-pointer hover:border-blue-400 hover:shadow-sm transition">
+          <div>
+            <div class="flex items-center space-x-2">
+              <div class="w-1 h-3.5 bg-slate-300 rounded-full"></div>
+              <span class="font-bold text-xs text-slate-800">${st.statement_id}</span>
+              <span class="text-[10px] bg-slate-100 text-slate-500 font-semibold px-2 py-0.5 rounded-md border border-slate-200/70">Closed</span>
             </div>
-            <div class="text-right shrink-0">
-              <p class="text-[10px] text-slate-400 font-medium uppercase">Closing Bal</p>
-              <p class="font-extrabold text-xs sm:text-sm text-slate-800 mt-0.5">AED ${stClose.toFixed(2)}</p>
+            <div class="text-xs font-medium text-slate-500 mt-1.5 flex items-center gap-1.5">
+              ${formatPeriodHTML(st.from_date, st.to_date)}
             </div>
           </div>
-        `;
-      }).join('');
+          <div class="text-right">
+            <p class="text-[10px] text-slate-400 font-medium uppercase">Closing Bal</p>
+            <p class="font-extrabold text-sm text-slate-800 mt-0.5">AED ${st.closing_balance.toFixed(2)}</p>
+          </div>
+        </div>
+      `).join('');
     }
 
     function renderTransactions(txs, containerId) {
@@ -385,7 +339,7 @@
         ? txs.filter(t => t.type === currentFilter) 
         : txs;
 
-      if (!filtered || filtered.length === 0) {
+      if (filtered.length === 0) {
         container.innerHTML = `<p class="p-8 text-center text-xs font-medium text-slate-400">No entries found.</p>`;
         return;
       }
@@ -396,30 +350,25 @@
         const sign = isIn ? "+" : "-";
         const icon = isIn ? "fa-arrow-down text-emerald-600 bg-emerald-50 border-emerald-100" : "fa-arrow-up text-rose-600 bg-rose-50 border-rose-100";
         
-        const amtNum = Number(tx.amount) || 0;
-        const safeCat = String(tx.category || "").replace(/'/g, "\'");
-        const safeDate = String(tx.date || "").replace(/'/g, "\'");
-        const safeAmt = amtNum.toFixed(2);
-
         const receiptBtn = tx.receipt_url 
-          ? `<button onclick="viewReceipt('${tx.receipt_url}', '${safeCat}', '${safeDate}', '${safeAmt}')" class="mt-2 inline-flex items-center text-[11px] font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-md transition"><i class="fa-solid fa-image mr-1.5"></i>View Bill</button>` 
+          ? `<button onclick="viewReceipt('${tx.receipt_url}')" class="mt-2 inline-flex items-center text-[11px] font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-md transition"><i class="fa-solid fa-image mr-1.5"></i>View Bill</button>` 
           : '';
 
         return `
-          <div class="p-3.5 sm:p-4 flex justify-between items-start hover:bg-slate-50/70 transition">
-            <div class="flex items-start space-x-3 min-w-0">
+          <div class="p-4 sm:px-5 flex justify-between items-start hover:bg-slate-50/70 transition">
+            <div class="flex items-start space-x-3">
               <div class="w-8 h-8 rounded-full border flex items-center justify-center mt-0.5 shrink-0 ${icon}">
                 <i class="fa-solid ${icon.split(' ')[0]} text-xs"></i>
               </div>
-              <div class="min-w-0">
-                <p class="text-sm font-bold text-slate-800">${tx.category || ""}</p>
-                ${tx.description ? `<p class="text-xs text-slate-600 mt-0.5 leading-relaxed break-words">${tx.description}</p>` : ''}
-                <p class="text-[11px] font-medium text-slate-400 mt-1"><i class="fa-regular fa-calendar mr-1"></i>${tx.date || ""}</p>
+              <div>
+                <p class="text-sm font-bold text-slate-800">${tx.category}</p>
+                ${tx.description ? `<p class="text-xs text-slate-600 mt-0.5 leading-relaxed">${tx.description}</p>` : ''}
+                <p class="text-[11px] font-medium text-slate-400 mt-1"><i class="fa-regular fa-calendar mr-1"></i>${tx.date}</p>
                 ${receiptBtn}
               </div>
             </div>
             <div class="text-right shrink-0 ml-3">
-              <p class="text-sm font-extrabold ${amountColor}">${sign} ${amtNum.toFixed(2)}</p>
+              <p class="text-sm font-extrabold ${amountColor}">${sign} ${tx.amount.toFixed(2)}</p>
               <p class="text-[10px] font-semibold text-slate-400">AED</p>
             </div>
           </div>
@@ -437,7 +386,7 @@
           btn.className = "pb-2.5 border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition";
         }
       });
-      renderTransactions(activeStmt.transactions || [], 'txList');
+      renderTransactions(activeStmt.transactions, 'txList');
     }
 
     function toggleSummary() {
@@ -456,66 +405,20 @@
 
     function openStmtModal(stmtIndex) {
       modalStmt = appData.statements[stmtIndex];
-      document.getElementById('modalStmtId').innerText = modalStmt.statement_id || "";
-      document.getElementById('modalStmtPeriod').innerHTML = formatPeriodHTML(modalStmt.from_date || "", modalStmt.to_date || "");
-      document.getElementById('mOpen').innerText = (Number(modalStmt.opening_balance) || 0).toFixed(2);
-      document.getElementById('mIn').innerText = (Number(modalStmt.total_cash_in) || 0).toFixed(2);
-      document.getElementById('mOut').innerText = (Number(modalStmt.total_cash_out) || 0).toFixed(2);
-      document.getElementById('mClose').innerText = (Number(modalStmt.closing_balance) || 0).toFixed(2);
+      document.getElementById('modalStmtId').innerText = modalStmt.statement_id;
+      document.getElementById('modalStmtPeriod').innerHTML = formatPeriodHTML(modalStmt.from_date, modalStmt.to_date);
+      document.getElementById('mOpen').innerText = modalStmt.opening_balance.toFixed(2);
+      document.getElementById('mIn').innerText = modalStmt.total_cash_in.toFixed(2);
+      document.getElementById('mOut').innerText = modalStmt.total_cash_out.toFixed(2);
+      document.getElementById('mClose').innerText = modalStmt.closing_balance.toFixed(2);
       
-      renderTransactions(modalStmt.transactions || [], 'modalTxList');
+      renderTransactions(modalStmt.transactions, 'modalTxList');
       document.getElementById('stmtModal').classList.remove('hidden');
     }
 
-    function viewReceipt(url, category, date, amount) {
-      currentReceiptInfo = { url, title: category, date, amount };
+    function viewReceipt(url) {
       document.getElementById('receiptImg').src = url;
-      document.getElementById('openReceiptLink').href = url;
-      document.getElementById('receiptMeta').innerText = `${category} • ${date} • AED ${amount}`;
       document.getElementById('receiptModal').classList.remove('hidden');
-    }
-
-    async function shareCurrentReceipt() {
-      const btn = document.getElementById('shareReceiptBtn');
-      const origHTML = btn.innerHTML;
-      btn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i><span>Preparing...</span>`;
-      btn.disabled = true;
-
-      const shareText = `Invoice: ${currentReceiptInfo.title} (${currentReceiptInfo.date}) - AED ${currentReceiptInfo.amount} | ${appData.shop.shop_name}`;
-
-      try {
-        const response = await fetch(currentReceiptInfo.url);
-        const blob = await response.blob();
-        const file = new File([blob], `Invoice_${currentReceiptInfo.title}_${currentReceiptInfo.date}.jpg`, { type: blob.type || "image/jpeg" });
-
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({
-            title: `${currentReceiptInfo.title} Invoice`,
-            text: shareText,
-            files: [file]
-          });
-          btn.innerHTML = origHTML;
-          btn.disabled = false;
-          return;
-        }
-      } catch (err) {}
-
-      if (navigator.share) {
-        try {
-          await navigator.share({
-            title: `${currentReceiptInfo.title} Invoice`,
-            text: shareText,
-            url: currentReceiptInfo.url
-          });
-        } catch (e) {}
-      } else {
-        const waUrl = `https://wa.me/?text=${encodeURIComponent(shareText + "
-" + currentReceiptInfo.url)}`;
-        window.open(waUrl, '_blank');
-      }
-
-      btn.innerHTML = origHTML;
-      btn.disabled = false;
     }
 
     function closeModal(id) {
@@ -526,19 +429,16 @@
       const st = source === 'modal' ? modalStmt : activeStmt;
       if (!st) return;
 
-      const rows = (st.transactions || []).map(t => {
-        const amt = Number(t.amount) || 0;
-        return `
-          <tr style="border-bottom: 1px solid #e2e8f0;">
-            <td style="padding: 8px; font-size: 12px;">${t.date || ""}</td>
-            <td style="padding: 8px; font-size: 12px;"><strong>${t.category || ""}</strong>${t.description ? `<br><span style="color:#64748b; font-size:11px;">${t.description}</span>` : ''}</td>
-            <td style="padding: 8px; font-size: 12px;">${t.type || ""}</td>
-            <td style="padding: 8px; font-size: 12px; text-align: right; font-weight: bold; color: ${t.type === 'Cash In' ? '#059669' : '#e11d48'};">
-              ${t.type === 'Cash In' ? '+' : '-'} ${amt.toFixed(2)}
-            </td>
-          </tr>
-        `;
-      }).join('');
+      const rows = st.transactions.map(t => `
+        <tr style="border-bottom: 1px solid #e2e8f0;">
+          <td style="padding: 8px; font-size: 12px;">${t.date}</td>
+          <td style="padding: 8px; font-size: 12px;"><strong>${t.category}</strong>${t.description ? `<br><span style="color:#64748b; font-size:11px;">${t.description}</span>` : ''}</td>
+          <td style="padding: 8px; font-size: 12px;">${t.type}</td>
+          <td style="padding: 8px; font-size: 12px; text-align: right; font-weight: bold; color: ${t.type === 'Cash In' ? '#059669' : '#e11d48'};">
+            ${t.type === 'Cash In' ? '+' : '-'} ${t.amount.toFixed(2)}
+          </td>
+        </tr>
+      `).join('');
 
       const htmlContent = `
         <div style="padding: 25px; font-family: Arial, sans-serif; color: #1e293b;">
@@ -552,10 +452,10 @@
           </div>
           <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; background: #f8fafc; font-size: 12px;">
             <tr>
-              <td style="padding: 10px; border: 1px solid #cbd5e1;"><strong>Opening Balance:</strong><br>AED ${(Number(st.opening_balance)||0).toFixed(2)}</td>
-              <td style="padding: 10px; border: 1px solid #cbd5e1;"><strong>Total Cash In:</strong><br>AED ${(Number(st.total_cash_in)||0).toFixed(2)}</td>
-              <td style="padding: 10px; border: 1px solid #cbd5e1;"><strong>Total Expense:</strong><br>AED ${(Number(st.total_cash_out)||0).toFixed(2)}</td>
-              <td style="padding: 10px; border: 1px solid #cbd5e1; background: #eff6ff;"><strong>Closing Balance:</strong><br>AED ${(Number(st.closing_balance)||0).toFixed(2)}</td>
+              <td style="padding: 10px; border: 1px solid #cbd5e1;"><strong>Opening Balance:</strong><br>AED ${st.opening_balance.toFixed(2)}</td>
+              <td style="padding: 10px; border: 1px solid #cbd5e1;"><strong>Total Cash In:</strong><br>AED ${st.total_cash_in.toFixed(2)}</td>
+              <td style="padding: 10px; border: 1px solid #cbd5e1;"><strong>Total Expense:</strong><br>AED ${st.total_cash_out.toFixed(2)}</td>
+              <td style="padding: 10px; border: 1px solid #cbd5e1; background: #eff6ff;"><strong>Closing Balance:</strong><br>AED ${st.closing_balance.toFixed(2)}</td>
             </tr>
           </table>
           <table style="width: 100%; border-collapse: collapse;">
