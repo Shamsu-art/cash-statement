@@ -115,9 +115,9 @@
         </div>
 
         <div class="flex border-b border-slate-100 px-4 pt-2.5 space-x-6 text-xs font-bold bg-white">
-          <button onclick="filterTx('All')" id="tabAll" class="pb-2.5 border-b-2 border-blue-600 text-blue-600 transition">All</button>
-          <button onclick="filterTx('Cash In')" id="tabIn" class="pb-2.5 border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition">Cash In</button>
-          <button onclick="filterTx('Cash Out')" id="tabOut" class="pb-2.5 border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition">Cash Out</button>
+          <button onclick="filterTx('All', 'current')" id="tabAll_current" class="pb-2.5 border-b-2 border-blue-600 text-blue-600 transition">All</button>
+          <button onclick="filterTx('Cash In', 'current')" id="tabIn_current" class="pb-2.5 border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition">Cash In</button>
+          <button onclick="filterTx('Cash Out', 'current')" id="tabOut_current" class="pb-2.5 border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition">Cash Out</button>
         </div>
 
         <div id="txList" class="divide-y divide-slate-100"></div>
@@ -150,21 +150,30 @@
           <div id="modalStmtPeriod" class="text-[11px] font-medium text-slate-500 mt-1 flex items-center gap-1.5"></div>
         </div>
         <div class="flex items-center space-x-2 shrink-0">
-          <button onclick="downloadPDF('modal')" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold px-2.5 py-1.5 rounded-lg flex items-center space-x-1.5 shadow-2xs">
+          <button onclick="downloadPDF('modal')" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold px-2.5 py-1.5 rounded-lg flex items-center space-x-1.5 shadow-2xs cursor-pointer">
             <i class="fa-solid fa-share-nodes text-blue-600 text-xs"></i>
             <span>PDF</span>
           </button>
-          <button onclick="closeModal('stmtModal')" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-200/50">
+          <button onclick="closeModal('stmtModal')" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-200/50 cursor-pointer">
             <i class="fa-solid fa-xmark text-lg"></i>
           </button>
         </div>
       </div>
+
       <div class="grid grid-cols-4 gap-1.5 sm:gap-2 p-2.5 sm:p-3 bg-slate-50/50 text-center border-b border-slate-200 text-xs">
         <div class="bg-white p-2 rounded-lg border border-slate-200/60"><p class="text-slate-400 text-[10px] font-medium">Opening</p><p id="mOpen" class="font-bold text-slate-800 mt-0.5 text-[11px] sm:text-xs"></p></div>
         <div class="bg-white p-2 rounded-lg border border-slate-200/60"><p class="text-slate-400 text-[10px] font-medium">Cash In</p><p id="mIn" class="font-bold text-emerald-600 mt-0.5 text-[11px] sm:text-xs"></p></div>
         <div class="bg-white p-2 rounded-lg border border-slate-200/60"><p class="text-slate-400 text-[10px] font-medium">Expense</p><p id="mOut" class="font-bold text-rose-600 mt-0.5 text-[11px] sm:text-xs"></p></div>
         <div class="bg-blue-50/70 p-2 rounded-lg border border-blue-200/60"><p class="text-blue-600 text-[10px] font-medium">Closing</p><p id="mClose" class="font-bold text-blue-700 mt-0.5 text-[11px] sm:text-xs"></p></div>
       </div>
+
+      <!-- History Modal Cash In / Cash Out Filter -->
+      <div class="flex border-b border-slate-100 px-4 pt-2 space-x-6 text-xs font-bold bg-white">
+        <button onclick="filterTx('All', 'modal')" id="tabAll_modal" class="pb-2 border-b-2 border-blue-600 text-blue-600 transition cursor-pointer">All</button>
+        <button onclick="filterTx('Cash In', 'modal')" id="tabIn_modal" class="pb-2 border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition cursor-pointer">Cash In</button>
+        <button onclick="filterTx('Cash Out', 'modal')" id="tabOut_modal" class="pb-2 border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition cursor-pointer">Cash Out</button>
+      </div>
+
       <div id="modalTxList" class="p-3.5 sm:p-4 overflow-y-auto divide-y divide-slate-100 flex-1"></div>
     </div>
   </div>
@@ -200,10 +209,13 @@
 
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbwJ-bQ_QL2ve9jAZf1iyl_OL_A5A0LIt8lwMnEYIVhWaC8UqhlF7EumOfSBb2_RqAU/exec";
+    const PDF_LOGO_URL = "https://lh3.googleusercontent.com/d/1qZAo7pP-nYkyhB2HQUBBnC0ff30jc9mt";
+
     let appData = null;
     let activeStmt = null;
     let modalStmt = null;
     let currentFilter = 'All';
+    let modalFilter = 'All';
     let currentReceiptInfo = { url: "", title: "", date: "", amount: "" };
     let openMonthKey = null;
 
@@ -282,7 +294,6 @@
       const clean = dateStr.trim();
       if (!clean) return null;
 
-      // Try native Date parse first (handles "06 Dec 2026", "2026-12-13", "Dec 13, 2026", etc.)
       let d = new Date(clean);
       if (!isNaN(d.getTime())) {
         const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -291,10 +302,8 @@
         return { label, sortKey };
       }
 
-      // Fallback for DD/MM/YYYY or DD-MM-YYYY
       const parts = clean.split(/[\/\-]/);
       if (parts.length === 3) {
-        const day = Number(parts[0]);
         const month = Number(parts[1]);
         const year = Number(parts[2]);
         if (month >= 1 && month <= 12 && year >= 1900) {
@@ -309,7 +318,6 @@
     }
 
     function getStatementMonthGroup(stmt) {
-      // Primary: Closing Date (to_date); Fallback: from_date
       const fromClosing = parseMonthFromDateStr(stmt.to_date);
       if (fromClosing) return fromClosing;
 
@@ -330,7 +338,7 @@
 
       const groupsMap = new Map();
       oldStmts.forEach((st, idx) => {
-        const origIndex = idx + 1; // index inside appData.statements
+        const origIndex = idx + 1;
         const grp = getStatementMonthGroup(st);
         if (!groupsMap.has(grp.label)) {
           groupsMap.set(grp.label, {
@@ -342,7 +350,6 @@
         groupsMap.get(grp.label).items.push({ stmt: st, origIndex });
       });
 
-      // Sort newest month first
       const sortedGroups = Array.from(groupsMap.values()).sort((a, b) => b.sortKey - a.sortKey);
 
       oldContainer.innerHTML = sortedGroups.map((grp, gIdx) => {
@@ -389,7 +396,6 @@
     function toggleMonthGroup(groupId) {
       const wasOpen = openMonthKey === groupId;
 
-      // Close all other open month groups first (Accordion behavior)
       document.querySelectorAll('[id^="body_month_grp_"]').forEach(el => el.classList.add('hidden'));
       document.querySelectorAll('[id^="chev_month_grp_"]').forEach(el => el.classList.remove('rotate-180'));
 
@@ -455,13 +461,13 @@
       }
 
       document.getElementById('currStmtPeriod').innerHTML = formatPeriodHTML(activeStmt.from_date || "", activeStmt.to_date || "");
-      renderTransactions(activeStmt.transactions || [], 'txList');
+      renderTransactions(activeStmt.transactions || [], 'txList', currentFilter);
       renderOldStatementsGrouped(oldStmts);
     }
 
-    function renderTransactions(txs, containerId) {
+    function renderTransactions(txs, containerId, activeFilterType = 'All') {
       const container = document.getElementById(containerId);
-      const filtered = containerId === 'txList' && currentFilter !== 'All' ? txs.filter(t => t.type === currentFilter) : txs;
+      const filtered = activeFilterType !== 'All' ? txs.filter(t => t.type === activeFilterType) : txs;
 
       if (!filtered || filtered.length === 0) {
         container.innerHTML = `<p class="p-8 text-center text-xs font-medium text-slate-400">No entries found.</p>`;
@@ -502,17 +508,29 @@
       }).join('');
     }
 
-    function filterTx(type) {
-      currentFilter = type;
+    function setFilterTabStyles(suffix, activeType) {
       ['All', 'Cash In', 'Cash Out'].forEach(t => {
-        const btn = document.getElementById(t === 'All' ? 'tabAll' : (t === 'Cash In' ? 'tabIn' : 'tabOut'));
-        if (t === type) {
-          btn.className = "pb-2.5 border-b-2 border-blue-600 text-blue-600 transition";
+        const baseId = t === 'All' ? 'tabAll' : (t === 'Cash In' ? 'tabIn' : 'tabOut');
+        const btn = document.getElementById(`${baseId}_${suffix}`);
+        if (!btn) return;
+        if (t === activeType) {
+          btn.className = "pb-2 border-b-2 border-blue-600 text-blue-600 transition cursor-pointer";
         } else {
-          btn.className = "pb-2.5 border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition";
+          btn.className = "pb-2 border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition cursor-pointer";
         }
       });
-      renderTransactions(activeStmt.transactions || [], 'txList');
+    }
+
+    function filterTx(type, target = 'current') {
+      if (target === 'modal') {
+        modalFilter = type;
+        setFilterTabStyles('modal', modalFilter);
+        renderTransactions(modalStmt ? (modalStmt.transactions || []) : [], 'modalTxList', modalFilter);
+      } else {
+        currentFilter = type;
+        setFilterTabStyles('current', currentFilter);
+        renderTransactions(activeStmt ? (activeStmt.transactions || []) : [], 'txList', currentFilter);
+      }
     }
 
     function toggleSummary() {
@@ -531,13 +549,16 @@
 
     function openStmtModal(stmtIndex) {
       modalStmt = appData.statements[stmtIndex];
+      modalFilter = 'All';
+      setFilterTabStyles('modal', 'All');
+
       document.getElementById('modalStmtId').innerText = modalStmt.statement_id || "";
       document.getElementById('modalStmtPeriod').innerHTML = formatPeriodHTML(modalStmt.from_date || "", modalStmt.to_date || "");
       document.getElementById('mOpen').innerText = (Number(modalStmt.opening_balance) || 0).toFixed(2);
       document.getElementById('mIn').innerText = (Number(modalStmt.total_cash_in) || 0).toFixed(2);
       document.getElementById('mOut').innerText = (Number(modalStmt.total_cash_out) || 0).toFixed(2);
       document.getElementById('mClose').innerText = (Number(modalStmt.closing_balance) || 0).toFixed(2);
-      renderTransactions(modalStmt.transactions || [], 'modalTxList');
+      renderTransactions(modalStmt.transactions || [], 'modalTxList', 'All');
       document.getElementById('stmtModal').classList.remove('hidden');
     }
 
@@ -593,11 +614,11 @@
       const rows = (st.transactions || []).map(t => {
         const amt = Number(t.amount) || 0;
         return `
-          <tr style="border-bottom: 1px solid #e2e8f0;">
-            <td style="padding: 8px; font-size: 12px;">${t.date || ""}</td>
-            <td style="padding: 8px; font-size: 12px;"><strong>${t.category || ""}</strong>${t.description ? `<br><span style="color:#64748b; font-size:11px;">${t.description}</span>` : ''}</td>
-            <td style="padding: 8px; font-size: 12px;">${t.type || ""}</td>
-            <td style="padding: 8px; font-size: 12px; text-align: right; font-weight: bold; color: ${t.type === 'Cash In' ? '#059669' : '#e11d48'};">
+          <tr style="border-bottom: 1px solid #e2e8f0; page-break-inside: avoid;">
+            <td style="padding: 6px 8px; font-size: 11px;">${t.date || ""}</td>
+            <td style="padding: 6px 8px; font-size: 11px;"><strong>${t.category || ""}</strong>${t.description ? `<br><span style="color:#64748b; font-size:10px;">${t.description}</span>` : ''}</td>
+            <td style="padding: 6px 8px; font-size: 11px;">${t.type || ""}</td>
+            <td style="padding: 6px 8px; font-size: 11px; text-align: right; font-weight: bold; color: ${t.type === 'Cash In' ? '#059669' : '#e11d48'};">
               ${t.type === 'Cash In' ? '+' : '-'} ${amt.toFixed(2)}
             </td>
           </tr>
@@ -605,30 +626,33 @@
       }).join('');
 
       const htmlContent = `
-        <div style="padding: 25px; font-family: Arial, sans-serif; color: #1e293b;">
-          <div style="border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 16px;">
-            <h2 style="margin: 0; color: #0f172a; font-size: 20px;">${appData.shop.shop_name}</h2>
-            <p style="margin: 3px 0 0; font-size: 12px; color: #64748b;">${appData.shop.headline || 'Account Statement'}</p>
+        <div style="padding: 10px 14px; font-family: Arial, sans-serif; color: #1e293b; background: #ffffff; box-sizing: border-box;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 10px;">
+            <div style="min-width: 0;">
+              <h2 style="margin: 0; color: #0f172a; font-size: 18px; line-height: 1.2;">${appData.shop.shop_name || ''}</h2>
+              <p style="margin: 2px 0 0; font-size: 11px; color: #64748b;">${appData.shop.headline || 'Account Statement'}</p>
+            </div>
+            <img src="${PDF_LOGO_URL}" crossorigin="anonymous" onerror="this.style.display='none'" alt="Preview Logo" style="height: 40px; width: auto; max-width: 110px; object-fit: contain; border-radius: 6px; flex-shrink: 0;">
           </div>
-          <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 16px;">
+          <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 10px;">
             <div><strong>Statement ID:</strong> ${st.statement_id}<br><strong>Period:</strong> ${st.from_date} <strong>to</strong> ${st.to_date || 'Present'}</div>
             <div style="text-align: right;"><strong>Status:</strong> ${st.status}<br><strong>Generated:</strong> ${appData.last_updated}</div>
           </div>
-          <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; background: #f8fafc; font-size: 12px;">
+          <table style="width: 100%; border-collapse: collapse; margin-bottom: 12px; background: #f8fafc; font-size: 11px;">
             <tr>
-              <td style="padding: 10px; border: 1px solid #cbd5e1;"><strong>Opening Balance:</strong><br>AED ${(Number(st.opening_balance)||0).toFixed(2)}</td>
-              <td style="padding: 10px; border: 1px solid #cbd5e1;"><strong>Total Cash In:</strong><br>AED ${(Number(st.total_cash_in)||0).toFixed(2)}</td>
-              <td style="padding: 10px; border: 1px solid #cbd5e1;"><strong>Total Expense:</strong><br>AED ${(Number(st.total_cash_out)||0).toFixed(2)}</td>
-              <td style="padding: 10px; border: 1px solid #cbd5e1; background: #eff6ff;"><strong>Closing Balance:</strong><br>AED ${(Number(st.closing_balance)||0).toFixed(2)}</td>
+              <td style="padding: 7px 8px; border: 1px solid #cbd5e1;"><strong>Opening Balance:</strong><br>AED ${(Number(st.opening_balance)||0).toFixed(2)}</td>
+              <td style="padding: 7px 8px; border: 1px solid #cbd5e1;"><strong>Total Cash In:</strong><br>AED ${(Number(st.total_cash_in)||0).toFixed(2)}</td>
+              <td style="padding: 7px 8px; border: 1px solid #cbd5e1;"><strong>Total Expense:</strong><br>AED ${(Number(st.total_cash_out)||0).toFixed(2)}</td>
+              <td style="padding: 7px 8px; border: 1px solid #cbd5e1; background: #eff6ff;"><strong>Closing Balance:</strong><br>AED ${(Number(st.closing_balance)||0).toFixed(2)}</td>
             </tr>
           </table>
           <table style="width: 100%; border-collapse: collapse;">
             <thead>
-              <tr style="background: #0f172a; color: white; text-align: left; font-size: 12px;">
-                <th style="padding: 8px;">Date</th>
-                <th style="padding: 8px;">Details</th>
-                <th style="padding: 8px;">Type</th>
-                <th style="padding: 8px; text-align: right;">Amount (AED)</th>
+              <tr style="background: #0f172a; color: white; text-align: left; font-size: 11px;">
+                <th style="padding: 6px 8px;">Date</th>
+                <th style="padding: 6px 8px;">Details</th>
+                <th style="padding: 6px 8px;">Type</th>
+                <th style="padding: 6px 8px; text-align: right;">Amount (AED)</th>
               </tr>
             </thead>
             <tbody>${rows}</tbody>
@@ -637,11 +661,12 @@
       `;
 
       const opt = {
-        margin: 0.3,
+        margin: [0.12, 0.2, 0.12, 0.2],
         filename: `${appData.shop.shop_name}_${st.statement_id}.pdf`,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2 },
-        jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+        image: { type: 'jpeg', quality: 0.96 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
       };
 
       html2pdf().set(opt).from(htmlContent).save();
