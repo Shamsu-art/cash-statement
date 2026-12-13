@@ -225,8 +225,16 @@
     const shopId = urlParams.get('shop');
     const CACHE_KEY = "petty_cash_cache_" + (shopId ? shopId.trim() : "none");
 
+    // Hard failsafe timer: guarantees spinner stops after 12 seconds even on older mobile browsers
+    const hardTimeout = setTimeout(() => {
+      if (!appData && !document.getElementById('loader').classList.contains('hidden')) {
+        showInvalidLink("Server took too long to respond. Please check your connection or retry.");
+      }
+    }, 12000);
+
     async function init() {
       if (!shopId || shopId.trim() === "") {
+        clearTimeout(hardTimeout);
         showInvalidLink();
         return;
       }
@@ -235,26 +243,26 @@
       if (cached) {
         try {
           appData = JSON.parse(cached);
+          clearTimeout(hardTimeout);
           renderApp();
         } catch (e) {
           localStorage.removeItem(CACHE_KEY);
         }
       }
 
-      // Timeout controller to prevent infinite spinning if Apps Script hangs
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 15000);
-
       try {
-        const fetchUrl = API_URL + "?shop=" + encodeURIComponent(shopId.trim()) + "&t=" + Date.now();
-        const response = await fetch(fetchUrl, {
-          method: 'GET',
-          redirect: 'follow',
-          signal: controller.signal
-        });
-        clearTimeout(timeoutId);
+        const fetchUrl = API_URL + "?shop=" + encodeURIComponent(shopId.trim());
+        const response = await fetch(fetchUrl);
+        clearTimeout(hardTimeout);
 
-        const data = await response.json();
+        const text = await response.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (parseErr) {
+          if (!appData) showInvalidLink("Invalid response from server.");
+          return;
+        }
 
         if (data.error) {
           localStorage.removeItem(CACHE_KEY);
@@ -267,9 +275,9 @@
         localStorage.setItem(CACHE_KEY, JSON.stringify(data));
         renderApp();
       } catch (err) {
-        clearTimeout(timeoutId);
+        clearTimeout(hardTimeout);
         if (!appData) {
-          showInvalidLink(err.name === 'AbortError' ? "Connection timed out. Please try again." : "This link is invalid or no longer active.");
+          showInvalidLink();
         }
       }
     }
@@ -297,7 +305,6 @@
       document.getElementById('errorBox').classList.add('hidden');
       document.getElementById('app').classList.remove('hidden');
 
-      // Header
       document.getElementById('shopName').innerText = appData.shop.shop_name || "";
       document.getElementById('shopHeadline').innerText = appData.shop.headline || "Petty Cash Statement";
       document.getElementById('lastUpdated').innerText = appData.last_updated || "";
@@ -318,7 +325,6 @@
       activeStmt = appData.statements[0];
       const oldStmts = appData.statements.slice(1);
 
-      // Safe numeric conversions
       const closeBal = Number(activeStmt.closing_balance) || 0;
       const openBal = Number(activeStmt.opening_balance) || 0;
       const cashIn = Number(activeStmt.total_cash_in) || 0;
@@ -335,7 +341,6 @@
         document.getElementById('balanceLabel').innerText = "Available Balance in Hand";
       }
 
-      // Clean Mobile-Friendly Statement Header
       document.getElementById('currStmtId').innerText = activeStmt.statement_id || "";
       const badge = document.getElementById('currStmtBadge');
       badge.innerText = activeStmt.status || "";
@@ -347,10 +352,8 @@
 
       document.getElementById('currStmtPeriod').innerHTML = formatPeriodHTML(activeStmt.from_date || "", activeStmt.to_date || "");
 
-      // Render Transactions
       renderTransactions(activeStmt.transactions || [], 'txList');
 
-      // Render Old Statements
       document.getElementById('oldCount').innerText = oldStmts.length;
       const oldContainer = document.getElementById('oldStatementsList');
       oldContainer.innerHTML = oldStmts.map((st, index) => {
