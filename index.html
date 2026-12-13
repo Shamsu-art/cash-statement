@@ -29,7 +29,8 @@
         <i class="fa-solid fa-link-slash text-2xl"></i>
       </div>
       <h2 class="text-lg font-bold text-slate-900">Invalid Link</h2>
-      <p class="text-xs text-slate-500 mt-1.5">This link is invalid or no longer active.</p>
+      <p id="errorSubMsg" class="text-xs text-slate-500 mt-1.5">This link is invalid or no longer active.</p>
+      <button onclick="location.reload()" class="mt-4 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-4 py-2 rounded-lg transition">Retry</button>
     </div>
   </div>
 
@@ -90,12 +91,11 @@
         </div>
       </div>
 
-      <!-- Active / Current Statement Section (Mobile-First Clean Header) -->
+      <!-- Active / Current Statement Section -->
       <div id="currentStatementBox" class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden mb-5">
         
         <!-- Ultra-Clean Mobile Friendly Header -->
         <div class="p-3.5 sm:p-4 border-b border-slate-200 bg-slate-50/80">
-          <!-- Single Compact Row: Statement ID + Clean Status Badge on Left, Share PDF Icon Button on Right -->
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center space-x-2 min-w-0">
               <div class="w-1 h-4 bg-blue-600 rounded-full shrink-0"></div>
@@ -196,7 +196,7 @@
       </div>
       
       <div class="bg-slate-100 rounded-xl overflow-hidden flex items-center justify-center min-h-[200px]">
-        <img id="receiptImg" src="" crossorigin="anonymous" alt="Receipt" class="w-full max-h-[62vh] object-contain">
+        <img id="receiptImg" src="" alt="Receipt" class="w-full max-h-[62vh] object-contain">
       </div>
 
       <!-- Share / Download Invoice Action Bar -->
@@ -241,8 +241,19 @@
         }
       }
 
+      // Timeout controller to prevent infinite spinning if Apps Script hangs
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+
       try {
-        const response = await fetch(`${API_URL}?shop=${encodeURIComponent(shopId.trim())}`);
+        const fetchUrl = API_URL + "?shop=" + encodeURIComponent(shopId.trim()) + "&t=" + Date.now();
+        const response = await fetch(fetchUrl, {
+          method: 'GET',
+          redirect: 'follow',
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+
         const data = await response.json();
 
         if (data.error) {
@@ -256,15 +267,19 @@
         localStorage.setItem(CACHE_KEY, JSON.stringify(data));
         renderApp();
       } catch (err) {
+        clearTimeout(timeoutId);
         if (!appData) {
-          showInvalidLink();
+          showInvalidLink(err.name === 'AbortError' ? "Connection timed out. Please try again." : "This link is invalid or no longer active.");
         }
       }
     }
 
-    function showInvalidLink() {
+    function showInvalidLink(customMsg) {
       document.getElementById('loader').classList.add('hidden');
       document.getElementById('app').classList.add('hidden');
+      if (customMsg) {
+        document.getElementById('errorSubMsg').innerText = customMsg;
+      }
       document.getElementById('errorBox').classList.remove('hidden');
     }
 
@@ -283,9 +298,9 @@
       document.getElementById('app').classList.remove('hidden');
 
       // Header
-      document.getElementById('shopName').innerText = appData.shop.shop_name;
+      document.getElementById('shopName').innerText = appData.shop.shop_name || "";
       document.getElementById('shopHeadline').innerText = appData.shop.headline || "Petty Cash Statement";
-      document.getElementById('lastUpdated').innerText = appData.last_updated;
+      document.getElementById('lastUpdated').innerText = appData.last_updated || "";
       
       if (appData.shop.logo_url) {
         const logo = document.getElementById('shopLogo');
@@ -295,7 +310,7 @@
         document.getElementById('shopLogo').classList.add('hidden');
       }
 
-      if (appData.statements.length === 0) {
+      if (!appData.statements || appData.statements.length === 0) {
         document.getElementById('currentStatementBox').innerHTML = `<p class="p-8 text-center text-xs font-medium text-slate-400">No statements recorded yet.</p>`;
         return;
       }
@@ -303,11 +318,16 @@
       activeStmt = appData.statements[0];
       const oldStmts = appData.statements.slice(1);
 
-      // Update Balance Card
-      document.getElementById('availBalance').innerText = activeStmt.closing_balance.toFixed(2);
-      document.getElementById('sumOpening').innerText = activeStmt.opening_balance.toFixed(2);
-      document.getElementById('sumCashIn').innerText = activeStmt.total_cash_in.toFixed(2);
-      document.getElementById('sumExpense').innerText = activeStmt.total_cash_out.toFixed(2);
+      // Safe numeric conversions
+      const closeBal = Number(activeStmt.closing_balance) || 0;
+      const openBal = Number(activeStmt.opening_balance) || 0;
+      const cashIn = Number(activeStmt.total_cash_in) || 0;
+      const cashOut = Number(activeStmt.total_cash_out) || 0;
+
+      document.getElementById('availBalance').innerText = closeBal.toFixed(2);
+      document.getElementById('sumOpening').innerText = openBal.toFixed(2);
+      document.getElementById('sumCashIn').innerText = cashIn.toFixed(2);
+      document.getElementById('sumExpense').innerText = cashOut.toFixed(2);
 
       if (activeStmt.status !== "Open") {
         document.getElementById('balanceLabel').innerText = "Closing Balance (Last Statement)";
@@ -315,42 +335,45 @@
         document.getElementById('balanceLabel').innerText = "Available Balance in Hand";
       }
 
-      // Clean Mobile-Friendly Statement Header (No 'STATEMENT' label, No dot in badge)
-      document.getElementById('currStmtId').innerText = activeStmt.statement_id;
+      // Clean Mobile-Friendly Statement Header
+      document.getElementById('currStmtId').innerText = activeStmt.statement_id || "";
       const badge = document.getElementById('currStmtBadge');
-      badge.innerText = activeStmt.status;
+      badge.innerText = activeStmt.status || "";
       if (activeStmt.status === "Open") {
         badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200/80 shrink-0";
       } else {
         badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200 shrink-0";
       }
 
-      document.getElementById('currStmtPeriod').innerHTML = formatPeriodHTML(activeStmt.from_date, activeStmt.to_date);
+      document.getElementById('currStmtPeriod').innerHTML = formatPeriodHTML(activeStmt.from_date || "", activeStmt.to_date || "");
 
       // Render Transactions
-      renderTransactions(activeStmt.transactions, 'txList');
+      renderTransactions(activeStmt.transactions || [], 'txList');
 
       // Render Old Statements
       document.getElementById('oldCount').innerText = oldStmts.length;
       const oldContainer = document.getElementById('oldStatementsList');
-      oldContainer.innerHTML = oldStmts.map((st, index) => `
-        <div onclick="openStmtModal(${index + 1})" class="bg-white p-3.5 sm:p-4 rounded-2xl shadow-xs border border-slate-200 flex justify-between items-center cursor-pointer hover:border-blue-400 hover:shadow-sm transition gap-2">
-          <div class="min-w-0">
-            <div class="flex items-center space-x-2">
-              <div class="w-1 h-3.5 bg-slate-300 rounded-full shrink-0"></div>
-              <span class="font-bold text-xs text-slate-800 truncate">${st.statement_id}</span>
-              <span class="text-[10px] bg-slate-100 text-slate-500 font-bold px-2 py-0.5 rounded-md border border-slate-200/70 shrink-0">Closed</span>
+      oldContainer.innerHTML = oldStmts.map((st, index) => {
+        const stClose = Number(st.closing_balance) || 0;
+        return `
+          <div onclick="openStmtModal(${index + 1})" class="bg-white p-3.5 sm:p-4 rounded-2xl shadow-xs border border-slate-200 flex justify-between items-center cursor-pointer hover:border-blue-400 hover:shadow-sm transition gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center space-x-2">
+                <div class="w-1 h-3.5 bg-slate-300 rounded-full shrink-0"></div>
+                <span class="font-bold text-xs text-slate-800 truncate">${st.statement_id}</span>
+                <span class="text-[10px] bg-slate-100 text-slate-500 font-bold px-2 py-0.5 rounded-md border border-slate-200/70 shrink-0">Closed</span>
+              </div>
+              <div class="text-[11px] font-medium text-slate-500 mt-1.5 flex items-center gap-1.5">
+                ${formatPeriodHTML(st.from_date || "", st.to_date || "")}
+              </div>
             </div>
-            <div class="text-[11px] font-medium text-slate-500 mt-1.5 flex items-center gap-1.5">
-              ${formatPeriodHTML(st.from_date, st.to_date)}
+            <div class="text-right shrink-0">
+              <p class="text-[10px] text-slate-400 font-medium uppercase">Closing Bal</p>
+              <p class="font-extrabold text-xs sm:text-sm text-slate-800 mt-0.5">AED ${stClose.toFixed(2)}</p>
             </div>
           </div>
-          <div class="text-right shrink-0">
-            <p class="text-[10px] text-slate-400 font-medium uppercase">Closing Bal</p>
-            <p class="font-extrabold text-xs sm:text-sm text-slate-800 mt-0.5">AED ${st.closing_balance.toFixed(2)}</p>
-          </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     function renderTransactions(txs, containerId) {
@@ -359,7 +382,7 @@
         ? txs.filter(t => t.type === currentFilter) 
         : txs;
 
-      if (filtered.length === 0) {
+      if (!filtered || filtered.length === 0) {
         container.innerHTML = `<p class="p-8 text-center text-xs font-medium text-slate-400">No entries found.</p>`;
         return;
       }
@@ -370,9 +393,10 @@
         const sign = isIn ? "+" : "-";
         const icon = isIn ? "fa-arrow-down text-emerald-600 bg-emerald-50 border-emerald-100" : "fa-arrow-up text-rose-600 bg-rose-50 border-rose-100";
         
+        const amtNum = Number(tx.amount) || 0;
         const safeCat = String(tx.category || "").replace(/'/g, "\'");
         const safeDate = String(tx.date || "").replace(/'/g, "\'");
-        const safeAmt = tx.amount.toFixed(2);
+        const safeAmt = amtNum.toFixed(2);
 
         const receiptBtn = tx.receipt_url 
           ? `<button onclick="viewReceipt('${tx.receipt_url}', '${safeCat}', '${safeDate}', '${safeAmt}')" class="mt-2 inline-flex items-center text-[11px] font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-md transition"><i class="fa-solid fa-image mr-1.5"></i>View Bill</button>` 
@@ -385,14 +409,14 @@
                 <i class="fa-solid ${icon.split(' ')[0]} text-xs"></i>
               </div>
               <div class="min-w-0">
-                <p class="text-sm font-bold text-slate-800">${tx.category}</p>
+                <p class="text-sm font-bold text-slate-800">${tx.category || ""}</p>
                 ${tx.description ? `<p class="text-xs text-slate-600 mt-0.5 leading-relaxed break-words">${tx.description}</p>` : ''}
-                <p class="text-[11px] font-medium text-slate-400 mt-1"><i class="fa-regular fa-calendar mr-1"></i>${tx.date}</p>
+                <p class="text-[11px] font-medium text-slate-400 mt-1"><i class="fa-regular fa-calendar mr-1"></i>${tx.date || ""}</p>
                 ${receiptBtn}
               </div>
             </div>
             <div class="text-right shrink-0 ml-3">
-              <p class="text-sm font-extrabold ${amountColor}">${sign} ${tx.amount.toFixed(2)}</p>
+              <p class="text-sm font-extrabold ${amountColor}">${sign} ${amtNum.toFixed(2)}</p>
               <p class="text-[10px] font-semibold text-slate-400">AED</p>
             </div>
           </div>
@@ -410,7 +434,7 @@
           btn.className = "pb-2.5 border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition";
         }
       });
-      renderTransactions(activeStmt.transactions, 'txList');
+      renderTransactions(activeStmt.transactions || [], 'txList');
     }
 
     function toggleSummary() {
@@ -429,14 +453,14 @@
 
     function openStmtModal(stmtIndex) {
       modalStmt = appData.statements[stmtIndex];
-      document.getElementById('modalStmtId').innerText = modalStmt.statement_id;
-      document.getElementById('modalStmtPeriod').innerHTML = formatPeriodHTML(modalStmt.from_date, modalStmt.to_date);
-      document.getElementById('mOpen').innerText = modalStmt.opening_balance.toFixed(2);
-      document.getElementById('mIn').innerText = modalStmt.total_cash_in.toFixed(2);
-      document.getElementById('mOut').innerText = modalStmt.total_cash_out.toFixed(2);
-      document.getElementById('mClose').innerText = modalStmt.closing_balance.toFixed(2);
+      document.getElementById('modalStmtId').innerText = modalStmt.statement_id || "";
+      document.getElementById('modalStmtPeriod').innerHTML = formatPeriodHTML(modalStmt.from_date || "", modalStmt.to_date || "");
+      document.getElementById('mOpen').innerText = (Number(modalStmt.opening_balance) || 0).toFixed(2);
+      document.getElementById('mIn').innerText = (Number(modalStmt.total_cash_in) || 0).toFixed(2);
+      document.getElementById('mOut').innerText = (Number(modalStmt.total_cash_out) || 0).toFixed(2);
+      document.getElementById('mClose').innerText = (Number(modalStmt.closing_balance) || 0).toFixed(2);
       
-      renderTransactions(modalStmt.transactions, 'modalTxList');
+      renderTransactions(modalStmt.transactions || [], 'modalTxList');
       document.getElementById('stmtModal').classList.remove('hidden');
     }
 
@@ -448,7 +472,6 @@
       document.getElementById('receiptModal').classList.remove('hidden');
     }
 
-    // Native Mobile Share for Invoice Image (Shares actual image file or direct link)
     async function shareCurrentReceipt() {
       const btn = document.getElementById('shareReceiptBtn');
       const origHTML = btn.innerHTML;
@@ -458,7 +481,6 @@
       const shareText = `Invoice: ${currentReceiptInfo.title} (${currentReceiptInfo.date}) - AED ${currentReceiptInfo.amount} | ${appData.shop.shop_name}`;
 
       try {
-        // Try fetching the image as a Blob so WhatsApp receives the actual photo file
         const response = await fetch(currentReceiptInfo.url);
         const blob = await response.blob();
         const file = new File([blob], `Invoice_${currentReceiptInfo.title}_${currentReceiptInfo.date}.jpg`, { type: blob.type || "image/jpeg" });
@@ -473,11 +495,8 @@
           btn.disabled = false;
           return;
         }
-      } catch (err) {
-        // Fallback to URL sharing if CORS prevents direct blob download
-      }
+      } catch (err) {}
 
-      // Fallback: Share URL via native share sheet or WhatsApp
       if (navigator.share) {
         try {
           await navigator.share({
@@ -504,16 +523,19 @@
       const st = source === 'modal' ? modalStmt : activeStmt;
       if (!st) return;
 
-      const rows = st.transactions.map(t => `
-        <tr style="border-bottom: 1px solid #e2e8f0;">
-          <td style="padding: 8px; font-size: 12px;">${t.date}</td>
-          <td style="padding: 8px; font-size: 12px;"><strong>${t.category}</strong>${t.description ? `<br><span style="color:#64748b; font-size:11px;">${t.description}</span>` : ''}</td>
-          <td style="padding: 8px; font-size: 12px;">${t.type}</td>
-          <td style="padding: 8px; font-size: 12px; text-align: right; font-weight: bold; color: ${t.type === 'Cash In' ? '#059669' : '#e11d48'};">
-            ${t.type === 'Cash In' ? '+' : '-'} ${t.amount.toFixed(2)}
-          </td>
-        </tr>
-      `).join('');
+      const rows = (st.transactions || []).map(t => {
+        const amt = Number(t.amount) || 0;
+        return `
+          <tr style="border-bottom: 1px solid #e2e8f0;">
+            <td style="padding: 8px; font-size: 12px;">${t.date || ""}</td>
+            <td style="padding: 8px; font-size: 12px;"><strong>${t.category || ""}</strong>${t.description ? `<br><span style="color:#64748b; font-size:11px;">${t.description}</span>` : ''}</td>
+            <td style="padding: 8px; font-size: 12px;">${t.type || ""}</td>
+            <td style="padding: 8px; font-size: 12px; text-align: right; font-weight: bold; color: ${t.type === 'Cash In' ? '#059669' : '#e11d48'};">
+              ${t.type === 'Cash In' ? '+' : '-'} ${amt.toFixed(2)}
+            </td>
+          </tr>
+        `;
+      }).join('');
 
       const htmlContent = `
         <div style="padding: 25px; font-family: Arial, sans-serif; color: #1e293b;">
@@ -527,10 +549,10 @@
           </div>
           <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; background: #f8fafc; font-size: 12px;">
             <tr>
-              <td style="padding: 10px; border: 1px solid #cbd5e1;"><strong>Opening Balance:</strong><br>AED ${st.opening_balance.toFixed(2)}</td>
-              <td style="padding: 10px; border: 1px solid #cbd5e1;"><strong>Total Cash In:</strong><br>AED ${st.total_cash_in.toFixed(2)}</td>
-              <td style="padding: 10px; border: 1px solid #cbd5e1;"><strong>Total Expense:</strong><br>AED ${st.total_cash_out.toFixed(2)}</td>
-              <td style="padding: 10px; border: 1px solid #cbd5e1; background: #eff6ff;"><strong>Closing Balance:</strong><br>AED ${st.closing_balance.toFixed(2)}</td>
+              <td style="padding: 10px; border: 1px solid #cbd5e1;"><strong>Opening Balance:</strong><br>AED ${(Number(st.opening_balance)||0).toFixed(2)}</td>
+              <td style="padding: 10px; border: 1px solid #cbd5e1;"><strong>Total Cash In:</strong><br>AED ${(Number(st.total_cash_in)||0).toFixed(2)}</td>
+              <td style="padding: 10px; border: 1px solid #cbd5e1;"><strong>Total Expense:</strong><br>AED ${(Number(st.total_cash_out)||0).toFixed(2)}</td>
+              <td style="padding: 10px; border: 1px solid #cbd5e1; background: #eff6ff;"><strong>Closing Balance:</strong><br>AED ${(Number(st.closing_balance)||0).toFixed(2)}</td>
             </tr>
           </table>
           <table style="width: 100%; border-collapse: collapse;">
