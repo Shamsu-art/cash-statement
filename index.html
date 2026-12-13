@@ -123,14 +123,15 @@
         <div id="txList" class="divide-y divide-slate-100"></div>
       </div>
 
-      <button onclick="toggleOldStatements()" class="w-full bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs sm:text-sm py-3.5 px-4 rounded-2xl shadow-xs border border-slate-200 flex justify-between items-center transition">
+      <!-- Month-wise Statement History Accordion -->
+      <button onclick="toggleOldStatements()" class="w-full bg-gradient-to-r from-slate-100 via-white to-slate-100/80 hover:from-slate-200/60 hover:to-slate-100 text-slate-800 font-bold text-xs sm:text-sm py-3.5 px-4 rounded-2xl shadow-xs border border-slate-200/90 flex justify-between items-center transition cursor-pointer">
         <span class="flex items-center">
-          <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center mr-2.5">
+          <span class="w-7 h-7 rounded-lg bg-slate-800 text-white flex items-center justify-center mr-2.5 shadow-2xs">
             <i class="fa-solid fa-clock-rotate-left text-xs"></i>
           </span>
-          Old Statements / History (<span id="oldCount">0</span>)
+          <span>Statement History (<span id="oldCount">0</span>)</span>
         </span>
-        <i id="oldChevron" class="fa-solid fa-chevron-down text-slate-400 transition-transform duration-200"></i>
+        <i id="oldChevron" class="fa-solid fa-chevron-down text-slate-500 transition-transform duration-200"></i>
       </button>
 
       <div id="oldStatementsList" class="hidden mt-3 space-y-2.5"></div>
@@ -204,6 +205,7 @@
     let modalStmt = null;
     let currentFilter = 'All';
     let currentReceiptInfo = { url: "", title: "", date: "", amount: "" };
+    let openMonthKey = null;
 
     const urlParams = new URLSearchParams(window.location.search);
     const shopId = urlParams.get('shop');
@@ -275,6 +277,133 @@
       `;
     }
 
+    function parseMonthFromDateStr(dateStr) {
+      if (!dateStr || typeof dateStr !== "string") return null;
+      const clean = dateStr.trim();
+      if (!clean) return null;
+
+      // Try native Date parse first (handles "06 Dec 2026", "2026-12-13", "Dec 13, 2026", etc.)
+      let d = new Date(clean);
+      if (!isNaN(d.getTime())) {
+        const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+        const label = `${monthNames[d.getMonth()]} ${d.getFullYear()}`;
+        const sortKey = d.getFullYear() * 100 + (d.getMonth() + 1);
+        return { label, sortKey };
+      }
+
+      // Fallback for DD/MM/YYYY or DD-MM-YYYY
+      const parts = clean.split(/[\/\-]/);
+      if (parts.length === 3) {
+        const day = Number(parts[0]);
+        const month = Number(parts[1]);
+        const year = Number(parts[2]);
+        if (month >= 1 && month <= 12 && year >= 1900) {
+          const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+          const label = `${monthNames[month - 1]} ${year}`;
+          const sortKey = year * 100 + month;
+          return { label, sortKey };
+        }
+      }
+
+      return null;
+    }
+
+    function getStatementMonthGroup(stmt) {
+      // Primary: Closing Date (to_date); Fallback: from_date
+      const fromClosing = parseMonthFromDateStr(stmt.to_date);
+      if (fromClosing) return fromClosing;
+
+      const fromStart = parseMonthFromDateStr(stmt.from_date);
+      if (fromStart) return fromStart;
+
+      return { label: "Other Statements", sortKey: 0 };
+    }
+
+    function renderOldStatementsGrouped(oldStmts) {
+      const oldContainer = document.getElementById('oldStatementsList');
+      document.getElementById('oldCount').innerText = oldStmts.length;
+
+      if (!oldStmts || oldStmts.length === 0) {
+        oldContainer.innerHTML = `<div class="bg-white p-5 rounded-2xl border border-slate-200 text-center text-xs text-slate-400 font-medium">No closed statements in history yet.</div>`;
+        return;
+      }
+
+      const groupsMap = new Map();
+      oldStmts.forEach((st, idx) => {
+        const origIndex = idx + 1; // index inside appData.statements
+        const grp = getStatementMonthGroup(st);
+        if (!groupsMap.has(grp.label)) {
+          groupsMap.set(grp.label, {
+            label: grp.label,
+            sortKey: grp.sortKey,
+            items: []
+          });
+        }
+        groupsMap.get(grp.label).items.push({ stmt: st, origIndex });
+      });
+
+      // Sort newest month first
+      const sortedGroups = Array.from(groupsMap.values()).sort((a, b) => b.sortKey - a.sortKey);
+
+      oldContainer.innerHTML = sortedGroups.map((grp, gIdx) => {
+        const safeId = `month_grp_${gIdx}`;
+        const isOpen = openMonthKey === safeId;
+        return `
+          <div class="rounded-2xl border border-slate-200/90 bg-gradient-to-b from-slate-50/90 to-white shadow-2xs overflow-hidden">
+            <button type="button" onclick="toggleMonthGroup('${safeId}')" class="w-full px-3.5 py-3 flex items-center justify-between text-left bg-gradient-to-r from-slate-100/80 via-slate-50 to-blue-50/30 hover:from-slate-100 transition cursor-pointer">
+              <div class="flex items-center space-x-2.5 min-w-0">
+                <span class="w-2 h-2 rounded-full bg-blue-600 shrink-0"></span>
+                <span class="font-bold text-xs sm:text-sm text-slate-800 truncate">${grp.label}</span>
+                <span class="text-[10px] font-bold bg-white text-slate-600 border border-slate-200 px-2 py-0.5 rounded-full shrink-0">${grp.items.length}</span>
+              </div>
+              <i id="chev_${safeId}" class="fa-solid fa-chevron-down text-xs text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}"></i>
+            </button>
+            <div id="body_${safeId}" class="${isOpen ? '' : 'hidden'} p-2.5 space-y-2 bg-slate-50/50 border-t border-slate-200/70">
+              ${grp.items.map(({ stmt, origIndex }) => {
+                const stClose = Number(stmt.closing_balance) || 0;
+                return `
+                  <div onclick="openStmtModal(${origIndex})" class="bg-gradient-to-r from-white via-white to-slate-50/80 p-3 sm:p-3.5 rounded-xl border border-slate-200/90 flex justify-between items-center cursor-pointer hover:border-blue-400 hover:shadow-xs transition gap-2">
+                    <div class="min-w-0">
+                      <div class="flex items-center space-x-2">
+                        <div class="w-1 h-3.5 bg-slate-300 rounded-full shrink-0"></div>
+                        <span class="font-bold text-xs text-slate-800 truncate">${stmt.statement_id}</span>
+                        <span class="text-[10px] bg-slate-100 text-slate-500 font-bold px-2 py-0.5 rounded-md border border-slate-200/70 shrink-0">${stmt.status || 'Closed'}</span>
+                      </div>
+                      <div class="text-[11px] font-medium text-slate-500 mt-1.5 flex items-center gap-1.5">
+                        ${formatPeriodHTML(stmt.from_date || "", stmt.to_date || "")}
+                      </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <p class="text-[10px] text-slate-400 font-medium uppercase">Closing Bal</p>
+                      <p class="font-extrabold text-xs sm:text-sm text-slate-800 mt-0.5">AED ${stClose.toFixed(2)}</p>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleMonthGroup(groupId) {
+      const wasOpen = openMonthKey === groupId;
+
+      // Close all other open month groups first (Accordion behavior)
+      document.querySelectorAll('[id^="body_month_grp_"]').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('[id^="chev_month_grp_"]').forEach(el => el.classList.remove('rotate-180'));
+
+      if (!wasOpen) {
+        const targetBody = document.getElementById(`body_${groupId}`);
+        const targetChev = document.getElementById(`chev_${groupId}`);
+        if (targetBody) targetBody.classList.remove('hidden');
+        if (targetChev) targetChev.classList.add('rotate-180');
+        openMonthKey = groupId;
+      } else {
+        openMonthKey = null;
+      }
+    }
+
     function renderApp() {
       document.getElementById('loader').classList.add('hidden');
       document.getElementById('errorBox').classList.add('hidden');
@@ -327,30 +456,7 @@
 
       document.getElementById('currStmtPeriod').innerHTML = formatPeriodHTML(activeStmt.from_date || "", activeStmt.to_date || "");
       renderTransactions(activeStmt.transactions || [], 'txList');
-
-      document.getElementById('oldCount').innerText = oldStmts.length;
-      const oldContainer = document.getElementById('oldStatementsList');
-      oldContainer.innerHTML = oldStmts.map((st, index) => {
-        const stClose = Number(st.closing_balance) || 0;
-        return `
-          <div onclick="openStmtModal(${index + 1})" class="bg-white p-3.5 sm:p-4 rounded-2xl shadow-xs border border-slate-200 flex justify-between items-center cursor-pointer hover:border-blue-400 hover:shadow-sm transition gap-2">
-            <div class="min-w-0">
-              <div class="flex items-center space-x-2">
-                <div class="w-1 h-3.5 bg-slate-300 rounded-full shrink-0"></div>
-                <span class="font-bold text-xs text-slate-800 truncate">${st.statement_id}</span>
-                <span class="text-[10px] bg-slate-100 text-slate-500 font-bold px-2 py-0.5 rounded-md border border-slate-200/70 shrink-0">Closed</span>
-              </div>
-              <div class="text-[11px] font-medium text-slate-500 mt-1.5 flex items-center gap-1.5">
-                ${formatPeriodHTML(st.from_date || "", st.to_date || "")}
-              </div>
-            </div>
-            <div class="text-right shrink-0">
-              <p class="text-[10px] text-slate-400 font-medium uppercase">Closing Bal</p>
-              <p class="font-extrabold text-xs sm:text-sm text-slate-800 mt-0.5">AED ${stClose.toFixed(2)}</p>
-            </div>
-          </div>
-        `;
-      }).join('');
+      renderOldStatementsGrouped(oldStmts);
     }
 
     function renderTransactions(txs, containerId) {
