@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Statement Portal — AL Rafa Furniture</title>
+  <title>My Statement — AL Rafa Furniture</title>
 
   <!-- WhatsApp / Social Media Link Preview (Open Graph) -->
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Statement Portal">
-  <meta property="og:title" content="AL Rafa Furniture — Petty Cash Statement">
-  <meta property="og:description" content="Live petty cash balance, statement details, and transaction history.">
+  <meta property="og:site_name" content="Account Statement">
+  <meta property="og:title" content="My Statement — AL Rafa Furniture">
+  <meta property="og:description" content="Personal transaction statement, balance summary, and receipt history with AL Rafa Furniture.">
   <meta property="og:image" content="https://lh3.googleusercontent.com/d/11_2ND577tTqoa_73mEcLTl8nAb7_uCMe">
 
   <script src="https://cdn.tailwindcss.com"></script>
@@ -279,7 +279,7 @@
       document.getElementById('app').classList.remove('hidden');
 
       document.getElementById('shopName').innerText = appData.shop.shop_name || "";
-      document.getElementById('shopHeadline').innerText = appData.shop.headline || "Petty Cash Statement";
+      document.getElementById('shopHeadline').innerText = appData.shop.headline || "Account Statement";
       document.getElementById('lastUpdated').innerText = appData.last_updated || "";
 
       if (appData.shop.logo_url) {
@@ -500,7 +500,7 @@
         <div style="padding: 25px; font-family: Arial, sans-serif; color: #1e293b;">
           <div style="border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 16px;">
             <h2 style="margin: 0; color: #0f172a; font-size: 20px;">${appData.shop.shop_name}</h2>
-            <p style="margin: 3px 0 0; font-size: 12px; color: #64748b;">${appData.shop.headline || 'Petty Cash Statement'}</p>
+            <p style="margin: 3px 0 0; font-size: 12px; color: #64748b;">${appData.shop.headline || 'Account Statement'}</p>
           </div>
           <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 16px;">
             <div><strong>Statement ID:</strong> ${st.statement_id}<br><strong>Period:</strong> ${st.from_date} <strong>to</strong> ${st.to_date || 'Present'}</div>
