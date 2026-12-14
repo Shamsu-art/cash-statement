@@ -617,7 +617,7 @@
       document.getElementById(id).classList.add('hidden');
     }
 
-            async function loadImageAsDataUrl(url, cornerRadius = 14) {
+                async function loadImageAsDataUrl(url, cornerRadius = 12) {
       if (!url) return null;
       try {
         const res = await fetch(url, { mode: 'cors' });
@@ -633,7 +633,6 @@
 
         if (!rawDataUrl) return null;
 
-        // Round all 4 corners on a high-res canvas while preserving aspect ratio
         return await new Promise((resolve) => {
           const img = new Image();
           img.crossOrigin = 'anonymous';
@@ -718,7 +717,6 @@
         const drawHeader = (isFirstPage) => {
           y = 32;
           if (isFirstPage) {
-            // 1408x704 is a 2:1 aspect ratio -> e.g. 76pt wide x 38pt high
             const logoW = 76;
             const logoH = 38;
             const gapBeforeLine = 7;
@@ -746,7 +744,6 @@
             const blockTopY = y;
             const blockBottomY = blockTopY + blockH;
 
-            // Align text block bottom with blockBottomY (right above the header line)
             const textStartY = blockBottomY - textBlockH + (titleLineH - 4);
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(16);
@@ -759,7 +756,6 @@
             doc.setTextColor(100, 116, 139);
             doc.text(headlineLines, margin, headlineStartY);
 
-            // Align logo bottom with blockBottomY (right above the header line)
             if (logoDataUrl) {
               try {
                 const logoY = blockBottomY - logoH;
@@ -767,40 +763,48 @@
               } catch (imgErr) {}
             }
 
-            // Header divider line sitting cleanly right below both text and logo
             y = blockBottomY + gapBeforeLine;
             doc.setDrawColor(15, 23, 42);
             doc.setLineWidth(1.5);
             doc.line(margin, y, pageWidth - margin, y);
 
+            // Status: and Updated: aligned cleanly with identical ":" position
+            const rightColX = pageWidth - margin - 172;
+            const colonX = rightColX + 54;
+            const valX = colonX + 6;
+
             y += 16;
             doc.setFontSize(9.5);
             doc.setTextColor(30, 41, 59);
             doc.setFont('helvetica', 'bold');
-            doc.text('Statement ID: ', margin, y);
+            doc.text('Statement ID:', margin, y);
             doc.setFont('helvetica', 'normal');
-            doc.text(safeText(st.statement_id), margin + 68, y);
+            doc.text(safeText(st.statement_id), margin + 70, y);
 
             doc.setFont('helvetica', 'bold');
-            doc.text('Status: ', pageWidth - margin - 120, y);
+            doc.setTextColor(30, 41, 59);
+            doc.text('Status', rightColX, y);
+            doc.text(':', colonX, y);
             if (st.status === 'Open') {
               doc.setTextColor(37, 99, 235);
             } else {
               doc.setTextColor(225, 29, 72);
             }
-            doc.text(safeText(st.status || ''), pageWidth - margin - 82, y);
+            doc.text(safeText(st.status || ''), valX, y);
 
             y += 13;
             doc.setTextColor(30, 41, 59);
             doc.setFont('helvetica', 'bold');
-            doc.text('Period: ', margin, y);
+            doc.text('Period:', margin, y);
             doc.setFont('helvetica', 'normal');
-            doc.text(`${safeText(st.from_date)} to ${safeText(st.to_date || 'Present')}`, margin + 40, y);
+            doc.text(`${safeText(st.from_date)} to ${safeText(st.to_date || 'Present')}`, margin + 42, y);
 
             doc.setFont('helvetica', 'bold');
-            doc.text('Updated: ', pageWidth - margin - 150, y);
+            doc.setTextColor(30, 41, 59);
+            doc.text('Updated', rightColX, y);
+            doc.text(':', colonX, y);
             doc.setFont('helvetica', 'normal');
-            doc.text(safeText(appData.last_updated || ''), pageWidth - margin - 102, y);
+            doc.text(safeText(appData.last_updated || ''), valX, y);
 
             y += 14;
             const boxW = contentWidth / 4;
