@@ -572,6 +572,7 @@
       document.getElementById('stmtModal').classList.remove('hidden');
     }
 
+
     function viewReceipt(url, category, date, amount) {
       currentReceiptInfo = { url, title: category, date, amount };
       document.getElementById('receiptImg').src = url;
@@ -621,9 +622,13 @@
       const st = source === 'modal' ? modalStmt : activeStmt;
       if (!st) return;
 
+      if (source === 'modal') {
+        closeModal('stmtModal');
+      }
+
       const txs = st.transactions || [];
-      const FIRST_PAGE_ROWS = 18; // 1-ാം പേജിൽ 18 transactions
-      const NEXT_PAGE_ROWS = 25;  // 2-ാം പേജ് മുതൽ ഹെഡർ 1 വരി മാത്രമായതിനാൽ കൂടുതൽ rows
+      const FIRST_PAGE_ROWS = 18;
+      const NEXT_PAGE_ROWS = 18;
 
       const buildRowHTML = (t) => {
         const amt = Number(t.amount) || 0;
@@ -702,18 +707,28 @@
       }).join('');
 
       const wrapper = document.createElement('div');
+      wrapper.style.position = 'fixed';
+      wrapper.style.left = '-9999px';
+      wrapper.style.top = '0';
+      wrapper.style.width = '794px';
+      wrapper.style.background = '#ffffff';
       wrapper.innerHTML = pagesHTML;
+      document.body.appendChild(wrapper);
 
       const opt = {
         margin: [0.08, 0.14, 0.08, 0.14],
         filename: `${appData.shop.shop_name}_${st.statement_id}.pdf`,
         image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 3, useCORS: true },
+        html2canvas: { scale: 2, useCORS: true, scrollY: 0 },
         jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' },
         pagebreak: { mode: ['css', 'legacy'] }
       };
 
-      html2pdf().set(opt).from(wrapper).save();
+      html2pdf().set(opt).from(wrapper).save().then(() => {
+        wrapper.remove();
+      }).catch(() => {
+        wrapper.remove();
+      });
     }
 
     init();
