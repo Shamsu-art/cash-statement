@@ -102,8 +102,8 @@
               <span id="currStmtBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-md shrink-0"></span>
             </div>
             <button onclick="downloadPDF('current')" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 hover:border-slate-400 text-xs font-bold px-2.5 py-1.5 rounded-lg shadow-2xs flex items-center space-x-1.5 transition cursor-pointer shrink-0">
-              <i class="fa-solid fa-share-nodes text-blue-600 text-xs"></i>
-              <span>PDF</span>
+              <i class="fa-solid fa-download text-blue-600 text-xs"></i>
+              <span>Download</span>
             </button>
           </div>
           <div class="mt-2.5 pt-2.5 border-t border-slate-200/70 flex items-center justify-between text-xs">
@@ -152,8 +152,8 @@
         </div>
         <div class="flex items-center space-x-2 shrink-0">
           <button onclick="downloadPDF('modal')" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold px-2.5 py-1.5 rounded-lg flex items-center space-x-1.5 shadow-2xs cursor-pointer">
-            <i class="fa-solid fa-share-nodes text-blue-600 text-xs"></i>
-            <span>PDF</span>
+            <i class="fa-solid fa-download text-blue-600 text-xs"></i>
+            <span>Download</span>
           </button>
           <button onclick="closeModal('stmtModal')" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-200/50 cursor-pointer">
             <i class="fa-solid fa-xmark text-lg"></i>
@@ -617,7 +617,7 @@
       document.getElementById(id).classList.add('hidden');
     }
 
-            function downloadPDF(source) {
+    function downloadPDF(source) {
       const st = source === 'modal' ? modalStmt : activeStmt;
       if (!st || !appData || !appData.shop) return;
 
@@ -626,104 +626,106 @@
       }
 
       const txs = Array.isArray(st.transactions) ? st.transactions : [];
+      const FIRST_PAGE_ROWS = 18;
+      const NEXT_PAGE_ROWS = 18;
       const statusColor = st.status === 'Open' ? '#2563eb' : '#e11d48';
 
-      const rowsHTML = txs.length > 0
-        ? txs.map((t, idx) => {
-            const amt = Number(t.amount) || 0;
-            const isCashIn = t.type === 'Cash In';
-            const pageBreakBefore = idx === 18 ? 'page-break-before: always; break-before: page;' : '';
-            return `
-              <tr style="border-bottom: 1px solid #e2e8f0; break-inside: avoid; page-break-inside: avoid; ${pageBreakBefore}">
-                <td style="padding: 6px 8px; font-size: 11px; vertical-align: top; white-space: nowrap;">${t.date || ""}</td>
-                <td style="padding: 6px 8px; font-size: 11px; vertical-align: top;">
-                  <strong>${t.category || ""}</strong>${t.description ? `<br><span style="color:#475569; font-size:10px; line-height:1.35;">${t.description}</span>` : ''}
-                </td>
-                <td style="padding: 6px 8px; font-size: 11px; vertical-align: top; white-space: nowrap;">${t.type || ""}</td>
-                <td style="padding: 6px 8px; font-size: 11px; vertical-align: top; text-align: right; font-weight: bold; white-space: nowrap; color: ${isCashIn ? '#059669' : '#e11d48'};">
-                  ${isCashIn ? '+' : '-'} ${amt.toFixed(2)}
-                </td>
-              </tr>
-            `;
-          }).join('')
-        : `<tr><td colspan="4" style="padding: 16px; text-align: center; font-size: 11px; color: #94a3b8;">No transactions found.</td></tr>`;
+      const buildRowHTML = (t) => {
+        const amt = Number(t.amount) || 0;
+        const isCashIn = t.type === 'Cash In';
+        return `
+          <tr style="border-bottom: 1px solid #e2e8f0;">
+            <td style="padding: 4.5px 7px; font-size: 10.5px; vertical-align: top; white-space: nowrap;">${t.date || ""}</td>
+            <td style="padding: 4.5px 7px; font-size: 10.5px; vertical-align: top; word-break: break-word;">
+              <strong>${t.category || ""}</strong>${t.description ? `<br><span style="color:#475569; font-size:9.5px; line-height:1.3;">${t.description}</span>` : ''}
+            </td>
+            <td style="padding: 4.5px 7px; font-size: 10.5px; vertical-align: top; white-space: nowrap;">${t.type || ""}</td>
+            <td style="padding: 4.5px 7px; font-size: 10.5px; vertical-align: top; text-align: right; font-weight: bold; white-space: nowrap; color: ${isCashIn ? '#059669' : '#e11d48'};">
+              ${isCashIn ? '+' : '-'} ${amt.toFixed(2)}
+            </td>
+          </tr>
+        `;
+      };
 
-      const printSheetHTML = `
-        <div id="printStatementSheet" style="padding: 8px 12px; font-family: Arial, sans-serif; color: #1e293b; background: #ffffff;">
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 10px;">
-            <div>
-              <h2 style="margin: 0; color: #0f172a; font-size: 18px;">${appData.shop.shop_name || ''}</h2>
-              <p style="margin: 2px 0 0; font-size: 11px; color: #64748b;">${appData.shop.headline || 'Account Statement'}</p>
-            </div>
-            <img src="${PDF_LOGO_URL}" onerror="this.style.display='none'" alt="Logo" style="height: 38px; width: auto; max-width: 110px; object-fit: contain; border-radius: 6px;">
+      const chunks = [];
+      if (txs.length === 0) {
+        chunks.push([]);
+      } else {
+        chunks.push(txs.slice(0, FIRST_PAGE_ROWS));
+        for (let i = FIRST_PAGE_ROWS; i < txs.length; i += NEXT_PAGE_ROWS) {
+          chunks.push(txs.slice(i, i + NEXT_PAGE_ROWS));
+        }
+      }
+
+      const headerBlock = `
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 2px solid #0f172a; padding-bottom: 6px; margin-bottom: 8px;">
+          <div style="min-width: 0;">
+            <h2 style="margin: 0; color: #0f172a; font-size: 17px; line-height: 1.2;">${appData.shop.shop_name || ''}</h2>
+            <p style="margin: 2px 0 0; font-size: 10.5px; color: #64748b;">${appData.shop.headline || 'Account Statement'}</p>
           </div>
-
-          <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 10px;">
-            <div><strong>Statement ID:</strong> ${st.statement_id || ''}<br><strong>Period:</strong> ${st.from_date || ''} <strong>to</strong> ${st.to_date || 'Present'}</div>
-            <div style="text-align: right;"><strong>Status:</strong> <span style="color:${statusColor}; font-weight:bold;">${st.status || ''}</span><br><strong>Generated:</strong> ${appData.last_updated || ''}</div>
-          </div>
-
-          <table style="width: 100%; border-collapse: collapse; margin-bottom: 12px; background: #f8fafc; font-size: 11px;">
-            <tr>
-              <td style="padding: 7px 8px; border: 1px solid #cbd5e1;"><strong>Opening Balance:</strong><br><strong>AED ${(Number(st.opening_balance)||0).toFixed(2)}</strong></td>
-              <td style="padding: 7px 8px; border: 1px solid #cbd5e1;"><strong>Total Cash In:</strong><br><strong style="color:#059669;">AED ${(Number(st.total_cash_in)||0).toFixed(2)}</strong></td>
-              <td style="padding: 7px 8px; border: 1px solid #cbd5e1;"><strong>Total Expense:</strong><br><strong style="color:#e11d48;">AED ${(Number(st.total_cash_out)||0).toFixed(2)}</strong></td>
-              <td style="padding: 7px 8px; border: 1px solid #cbd5e1; background: #eff6ff;"><strong>Closing Balance:</strong><br><strong style="color:#1d4ed8;">AED ${(Number(st.closing_balance)||0).toFixed(2)}</strong></td>
-            </tr>
-          </table>
-
-          <table style="width: 100%; border-collapse: collapse;">
-            <thead>
-              <tr style="background-color: #0f172a; color: #ffffff; text-align: left; font-size: 11px;">
-                <th style="padding: 7px 8px; background-color: #0f172a; color: #ffffff;">Date</th>
-                <th style="padding: 7px 8px; background-color: #0f172a; color: #ffffff;">Details</th>
-                <th style="padding: 7px 8px; background-color: #0f172a; color: #ffffff;">Type</th>
-                <th style="padding: 7px 8px; background-color: #0f172a; color: #ffffff; text-align: right;">Amount (AED)</th>
-              </tr>
-            </thead>
-            <tbody>${rowsHTML}</tbody>
-          </table>
+          <img src="${PDF_LOGO_URL}" crossorigin="anonymous" onerror="this.style.display='none'" alt="Logo" style="height: 36px; width: auto; max-width: 110px; object-fit: contain; border-radius: 6px; flex-shrink: 0;">
         </div>
+        <div style="display: flex; justify-content: space-between; font-size: 10.5px; margin-bottom: 8px;">
+          <div><strong>Statement ID:</strong> ${st.statement_id || ''}<br><strong>Period:</strong> ${st.from_date || ''} <strong>to</strong> ${st.to_date || 'Present'}</div>
+          <div style="text-align: right;"><strong>Status:</strong> <span style="color:${statusColor}; font-weight:bold;">${st.status || ''}</span><br><strong>Generated:</strong> ${appData.last_updated || ''}</div>
+        </div>
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 9px; background: #f8fafc; font-size: 10.5px;">
+          <tr>
+            <td style="padding: 5.5px 7px; border: 1px solid #cbd5e1;"><strong>Opening Balance:</strong><br><span style="color:#0f172a; font-weight:bold;">AED ${(Number(st.opening_balance)||0).toFixed(2)}</span></td>
+            <td style="padding: 5.5px 7px; border: 1px solid #cbd5e1;"><strong>Total Cash In:</strong><br><span style="color:#059669; font-weight:bold;">AED ${(Number(st.total_cash_in)||0).toFixed(2)}</span></td>
+            <td style="padding: 5.5px 7px; border: 1px solid #cbd5e1;"><strong>Total Expense:</strong><br><span style="color:#e11d48; font-weight:bold;">AED ${(Number(st.total_cash_out)||0).toFixed(2)}</span></td>
+            <td style="padding: 5.5px 7px; border: 1px solid #cbd5e1; background: #eff6ff;"><strong>Closing Balance:</strong><br><span style="color:#1d4ed8; font-weight:bold;">AED ${(Number(st.closing_balance)||0).toFixed(2)}</span></td>
+          </tr>
+        </table>
       `;
 
-      const existing = document.getElementById('printOverlayWrapper');
-      if (existing) existing.remove();
+      const pagesHTML = chunks.map((chunk, idx) => {
+        const rowsHTML = chunk.length > 0
+          ? chunk.map(buildRowHTML).join('')
+          : `<tr><td colspan="4" style="padding: 14px; text-align: center; font-size: 11px; color: #94a3b8;">No transactions found.</td></tr>`;
 
-      const overlay = document.createElement('div');
-      overlay.id = 'printOverlayWrapper';
-      overlay.style.cssText = 'position:fixed;inset:0;background:#ffffff;z-index:99999;overflow:auto;';
-      overlay.innerHTML = `
-        <style>
-          * {
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-          }
-          @media print {
-            body > *:not(#printOverlayWrapper) { display: none !important; }
-            #printOverlayWrapper {
-              position: static !important;
-              inset: auto !important;
-              overflow: visible !important;
-              height: auto !important;
-            }
-            #noPrintBar { display: none !important; }
-            @page { size: A4 portrait; margin: 8mm; }
-          }
-        </style>
-        <div id="noPrintBar" style="position:sticky;top:0;background:#0f172a;color:#fff;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;font-family:Arial,sans-serif;font-size:12px;">
-          <span>Save as PDF / Print Preview</span>
-          <div style="display:flex;gap:8px;">
-            <button onclick="window.print()" style="background:#2563eb;color:#fff;border:none;padding:6px 12px;border-radius:6px;font-weight:bold;cursor:pointer;">Save PDF</button>
-            <button onclick="document.getElementById('printOverlayWrapper').remove()" style="background:#334155;color:#fff;border:none;padding:6px 12px;border-radius:6px;font-weight:bold;cursor:pointer;">Close</button>
+        const pageBreakStyle = idx > 0 ? 'page-break-before: always; break-before: page;' : '';
+
+        return `
+          <div style="padding: 4px 8px; font-family: Arial, sans-serif; color: #1e293b; background: #ffffff; box-sizing: border-box; ${pageBreakStyle}">
+            ${idx === 0 ? headerBlock : `<div style="font-size: 10.5px; color: #64748b; margin-bottom: 7px; padding-bottom: 4px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between;"><span><strong>${appData.shop.shop_name || ''}</strong> — ${st.statement_id || ''}</span><span>Page ${idx + 1} of ${chunks.length}</span></div>`}
+            <table style="width: 100%; border-collapse: collapse;">
+              <thead>
+                <tr style="background: #0f172a; color: white; text-align: left; font-size: 10.5px;">
+                  <th style="padding: 5.5px 7px;">Date</th>
+                  <th style="padding: 5.5px 7px;">Details</th>
+                  <th style="padding: 5.5px 7px;">Type</th>
+                  <th style="padding: 5.5px 7px; text-align: right;">Amount (AED)</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHTML}</tbody>
+            </table>
           </div>
-        </div>
-        ${printSheetHTML}
-      `;
+        `;
+      }).join('');
 
-      document.body.appendChild(overlay);
-      setTimeout(() => {
-        window.print();
-      }, 200);
+      const wrapper = document.createElement('div');
+      wrapper.style.cssText = 'position:fixed;left:0;top:0;width:794px;opacity:0.01;pointer-events:none;z-index:9999;background:#ffffff;';
+      wrapper.innerHTML = pagesHTML;
+      document.body.appendChild(wrapper);
+
+      const safeShop = String(appData.shop.shop_name || 'Statement').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const safeStmt = String(st.statement_id || 'Report').replace(/[^a-zA-Z0-9_-]/g, '_');
+
+      const opt = {
+        margin: [0.08, 0.14, 0.08, 0.14],
+        filename: `${safeShop}_${safeStmt}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, scrollY: 0 },
+        jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['css', 'legacy'] }
+      };
+
+      html2pdf().set(opt).from(wrapper).save().then(() => {
+        wrapper.remove();
+      }).catch(() => {
+        wrapper.remove();
+      });
     }
 
     init();
