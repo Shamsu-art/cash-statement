@@ -612,7 +612,7 @@
       if (!st) return;
 
       const txs = st.transactions || [];
-      const CHUNK_SIZE = 12; // ഒരു പേജിൽ ഏകദേശം എത്ര transactions വരെ വൃത്തിയായി വരും
+      const CHUNK_SIZE = 18; // ഒരു പേജിൽ ഏകദേശം എത്ര transactions വരെ വൃത്തിയായി വരും
 
       const buildRowHTML = (t) => {
         const amt = Number(t.amount) || 0;
