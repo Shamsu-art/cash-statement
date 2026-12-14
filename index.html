@@ -617,116 +617,406 @@
       document.getElementById(id).classList.add('hidden');
     }
 
-    function downloadPDF(source) {
-      const st = source === 'modal' ? modalStmt : activeStmt;
-      if (!st || !appData || !appData.shop) return;
+    
+async function downloadPDF(source) {
+  const st = source === 'modal' ? modalStmt : activeStmt;
 
-      if (source === 'modal') {
-        closeModal('stmtModal');
+  if (!st || !appData || !appData.shop) {
+    alert("Statement data not available.");
+    return;
+  }
+
+  if (typeof window.html2pdf !== 'function') {
+    alert("PDF library failed to load. Please refresh and try again.");
+    return;
+  }
+
+  const buttons = Array.from(
+    document.querySelectorAll('button[onclick*="downloadPDF"]')
+  );
+
+  const originalButtons = buttons.map(btn => btn.innerHTML);
+
+  buttons.forEach(btn => {
+    btn.disabled = true;
+    btn.innerHTML =
+      '<i class="fa-solid fa-spinner fa-spin"></i> Preparing...';
+  });
+
+  let wrapper = null;
+
+  try {
+    const txs = Array.isArray(st.transactions)
+      ? st.transactions
+      : [];
+
+    const FIRST_PAGE_ROWS = 18;
+    const NEXT_PAGE_ROWS = 18;
+
+    const statusColor =
+      st.status === 'Open' ? '#2563eb' : '#e11d48';
+
+    // Prevent HTML values from breaking the PDF layout.
+    const esc = (value) => {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      })[char]);
+    };
+
+    const money = (value) =>
+      (Number(value) || 0).toFixed(2);
+
+    // Split transactions into pages.
+    const chunks = [];
+
+    if (txs.length === 0) {
+      chunks.push([]);
+    } else {
+      chunks.push(txs.slice(0, FIRST_PAGE_ROWS));
+
+      for (
+        let i = FIRST_PAGE_ROWS;
+        i < txs.length;
+        i += NEXT_PAGE_ROWS
+      ) {
+        chunks.push(txs.slice(i, i + NEXT_PAGE_ROWS));
       }
-
-      const txs = Array.isArray(st.transactions) ? st.transactions : [];
-      const FIRST_PAGE_ROWS = 18;
-      const NEXT_PAGE_ROWS = 18;
-      const statusColor = st.status === 'Open' ? '#2563eb' : '#e11d48';
-
-      const buildRowHTML = (t) => {
-        const amt = Number(t.amount) || 0;
-        const isCashIn = t.type === 'Cash In';
-        return `
-          <tr style="border-bottom: 1px solid #e2e8f0;">
-            <td style="padding: 4.5px 7px; font-size: 10.5px; vertical-align: top; white-space: nowrap;">${t.date || ""}</td>
-            <td style="padding: 4.5px 7px; font-size: 10.5px; vertical-align: top; word-break: break-word;">
-              <strong>${t.category || ""}</strong>${t.description ? `<br><span style="color:#475569; font-size:9.5px; line-height:1.3;">${t.description}</span>` : ''}
-            </td>
-            <td style="padding: 4.5px 7px; font-size: 10.5px; vertical-align: top; white-space: nowrap;">${t.type || ""}</td>
-            <td style="padding: 4.5px 7px; font-size: 10.5px; vertical-align: top; text-align: right; font-weight: bold; white-space: nowrap; color: ${isCashIn ? '#059669' : '#e11d48'};">
-              ${isCashIn ? '+' : '-'} ${amt.toFixed(2)}
-            </td>
-          </tr>
-        `;
-      };
-
-      const chunks = [];
-      if (txs.length === 0) {
-        chunks.push([]);
-      } else {
-        chunks.push(txs.slice(0, FIRST_PAGE_ROWS));
-        for (let i = FIRST_PAGE_ROWS; i < txs.length; i += NEXT_PAGE_ROWS) {
-          chunks.push(txs.slice(i, i + NEXT_PAGE_ROWS));
-        }
-      }
-
-      const headerBlock = `
-        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 2px solid #0f172a; padding-bottom: 6px; margin-bottom: 8px;">
-          <div style="min-width: 0;">
-            <h2 style="margin: 0; color: #0f172a; font-size: 17px; line-height: 1.2;">${appData.shop.shop_name || ''}</h2>
-            <p style="margin: 2px 0 0; font-size: 10.5px; color: #64748b;">${appData.shop.headline || 'Account Statement'}</p>
-          </div>
-          <img src="${PDF_LOGO_URL}" crossorigin="anonymous" onerror="this.style.display='none'" alt="Logo" style="height: 36px; width: auto; max-width: 110px; object-fit: contain; border-radius: 6px; flex-shrink: 0;">
-        </div>
-        <div style="display: flex; justify-content: space-between; font-size: 10.5px; margin-bottom: 8px;">
-          <div><strong>Statement ID:</strong> ${st.statement_id || ''}<br><strong>Period:</strong> ${st.from_date || ''} <strong>to</strong> ${st.to_date || 'Present'}</div>
-          <div style="text-align: right;"><strong>Status:</strong> <span style="color:${statusColor}; font-weight:bold;">${st.status || ''}</span><br><strong>Generated:</strong> ${appData.last_updated || ''}</div>
-        </div>
-        <table style="width: 100%; border-collapse: collapse; margin-bottom: 9px; background: #f8fafc; font-size: 10.5px;">
-          <tr>
-            <td style="padding: 5.5px 7px; border: 1px solid #cbd5e1;"><strong>Opening Balance:</strong><br><span style="color:#0f172a; font-weight:bold;">AED ${(Number(st.opening_balance)||0).toFixed(2)}</span></td>
-            <td style="padding: 5.5px 7px; border: 1px solid #cbd5e1;"><strong>Total Cash In:</strong><br><span style="color:#059669; font-weight:bold;">AED ${(Number(st.total_cash_in)||0).toFixed(2)}</span></td>
-            <td style="padding: 5.5px 7px; border: 1px solid #cbd5e1;"><strong>Total Expense:</strong><br><span style="color:#e11d48; font-weight:bold;">AED ${(Number(st.total_cash_out)||0).toFixed(2)}</span></td>
-            <td style="padding: 5.5px 7px; border: 1px solid #cbd5e1; background: #eff6ff;"><strong>Closing Balance:</strong><br><span style="color:#1d4ed8; font-weight:bold;">AED ${(Number(st.closing_balance)||0).toFixed(2)}</span></td>
-          </tr>
-        </table>
-      `;
-
-      const pagesHTML = chunks.map((chunk, idx) => {
-        const rowsHTML = chunk.length > 0
-          ? chunk.map(buildRowHTML).join('')
-          : `<tr><td colspan="4" style="padding: 14px; text-align: center; font-size: 11px; color: #94a3b8;">No transactions found.</td></tr>`;
-
-        const pageBreakStyle = idx > 0 ? 'page-break-before: always; break-before: page;' : '';
-
-        return `
-          <div style="padding: 4px 8px; font-family: Arial, sans-serif; color: #1e293b; background: #ffffff; box-sizing: border-box; ${pageBreakStyle}">
-            ${idx === 0 ? headerBlock : `<div style="font-size: 10.5px; color: #64748b; margin-bottom: 7px; padding-bottom: 4px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between;"><span><strong>${appData.shop.shop_name || ''}</strong> — ${st.statement_id || ''}</span><span>Page ${idx + 1} of ${chunks.length}</span></div>`}
-            <table style="width: 100%; border-collapse: collapse;">
-              <thead>
-                <tr style="background: #0f172a; color: white; text-align: left; font-size: 10.5px;">
-                  <th style="padding: 5.5px 7px;">Date</th>
-                  <th style="padding: 5.5px 7px;">Details</th>
-                  <th style="padding: 5.5px 7px;">Type</th>
-                  <th style="padding: 5.5px 7px; text-align: right;">Amount (AED)</th>
-                </tr>
-              </thead>
-              <tbody>${rowsHTML}</tbody>
-            </table>
-          </div>
-        `;
-      }).join('');
-
-      const wrapper = document.createElement('div');
-      wrapper.style.cssText = 'position:fixed;left:0;top:0;width:794px;opacity:0.01;pointer-events:none;z-index:9999;background:#ffffff;';
-      wrapper.innerHTML = pagesHTML;
-      document.body.appendChild(wrapper);
-
-      const safeShop = String(appData.shop.shop_name || 'Statement').replace(/[^a-zA-Z0-9_-]/g, '_');
-      const safeStmt = String(st.statement_id || 'Report').replace(/[^a-zA-Z0-9_-]/g, '_');
-
-      const opt = {
-        margin: [0.08, 0.14, 0.08, 0.14],
-        filename: `${safeShop}_${safeStmt}.pdf`,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, scrollY: 0 },
-        jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' },
-        pagebreak: { mode: ['css', 'legacy'] }
-      };
-
-      html2pdf().set(opt).from(wrapper).save().then(() => {
-        wrapper.remove();
-      }).catch(() => {
-        wrapper.remove();
-      });
     }
+
+    // Transaction rows.
+    const buildRowHTML = (t) => {
+      const amt = Number(t.amount) || 0;
+      const isCashIn = t.type === 'Cash In';
+
+      return `
+        <tr style="border-bottom:1px solid #e2e8f0;">
+          <td style="padding:6px 7px;font-size:10px;vertical-align:top;white-space:nowrap;">
+            ${esc(t.date)}
+          </td>
+
+          <td style="padding:6px 7px;font-size:10px;vertical-align:top;word-break:break-word;">
+            <strong>${esc(t.category)}</strong>
+            ${
+              t.description
+                ? `<br><span style="color:#475569;font-size:9px;">${esc(t.description)}</span>`
+                : ''
+            }
+          </td>
+
+          <td style="padding:6px 7px;font-size:10px;vertical-align:top;">
+            ${esc(t.type)}
+          </td>
+
+          <td style="padding:6px 7px;font-size:10px;text-align:right;font-weight:bold;white-space:nowrap;color:${isCashIn ? '#059669' : '#e11d48'};">
+            ${isCashIn ? '+' : '-'} ${money(amt)}
+          </td>
+        </tr>
+      `;
+    };
+
+    // First page header.
+    const logoHTML = PDF_LOGO_URL
+      ? `<img
+          src="${esc(PDF_LOGO_URL)}"
+          crossorigin="anonymous"
+          alt="Logo"
+          style="height:36px;width:auto;max-width:110px;object-fit:contain;"
+        >`
+      : '';
+
+    const headerBlock = `
+      <div style="
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        gap:12px;
+        border-bottom:2px solid #0f172a;
+        padding-bottom:8px;
+        margin-bottom:10px;
+      ">
+        <div style="min-width:0;">
+          <h2 style="
+            margin:0;
+            color:#0f172a;
+            font-size:18px;
+            line-height:1.3;
+          ">
+            ${esc(appData.shop.shop_name)}
+          </h2>
+
+          <p style="
+            margin:3px 0 0;
+            font-size:10px;
+            color:#64748b;
+          ">
+            ${esc(appData.shop.headline || 'Account Statement')}
+          </p>
+        </div>
+
+        ${logoHTML}
+      </div>
+
+      <div style="
+        display:flex;
+        justify-content:space-between;
+        font-size:10px;
+        margin-bottom:10px;
+        line-height:1.7;
+      ">
+        <div>
+          <strong>Statement ID:</strong>
+          ${esc(st.statement_id)}
+          <br>
+
+          <strong>Period:</strong>
+          ${esc(st.from_date)}
+          <strong>to</strong>
+          ${esc(st.to_date || 'Present')}
+        </div>
+
+        <div style="text-align:right;">
+          <strong>Status:</strong>
+          <span style="color:${statusColor};font-weight:bold;">
+            ${esc(st.status)}
+          </span>
+          <br>
+
+          <strong>Generated:</strong>
+          ${esc(appData.last_updated)}
+        </div>
+      </div>
+
+      <table style="
+        width:100%;
+        border-collapse:collapse;
+        margin-bottom:12px;
+        background:#f8fafc;
+        font-size:10px;
+      ">
+        <tr>
+          <td style="padding:7px;border:1px solid #cbd5e1;">
+            <strong>Opening Balance</strong><br>
+            AED ${money(st.opening_balance)}
+          </td>
+
+          <td style="padding:7px;border:1px solid #cbd5e1;color:#059669;">
+            <strong>Total Cash In</strong><br>
+            AED ${money(st.total_cash_in)}
+          </td>
+
+          <td style="padding:7px;border:1px solid #cbd5e1;color:#e11d48;">
+            <strong>Total Expense</strong><br>
+            AED ${money(st.total_cash_out)}
+          </td>
+
+          <td style="padding:7px;border:1px solid #cbd5e1;background:#eff6ff;color:#1d4ed8;">
+            <strong>Closing Balance</strong><br>
+            AED ${money(st.closing_balance)}
+          </td>
+        </tr>
+      </table>
+    `;
+
+    // Build individual pages.
+    const pagesHTML = chunks.map((chunk, idx) => {
+
+      const rowsHTML = chunk.length
+        ? chunk.map(buildRowHTML).join('')
+        : `
+          <tr>
+            <td colspan="4" style="
+              padding:20px;
+              text-align:center;
+              font-size:11px;
+              color:#94a3b8;
+            ">
+              No transactions found.
+            </td>
+          </tr>
+        `;
+
+      return `
+        <div class="pdf-page" style="
+          width:794px;
+          box-sizing:border-box;
+          padding:12px 14px;
+          background:#ffffff;
+          color:#1e293b;
+          font-family:Arial,sans-serif;
+          ${idx > 0 ? 'page-break-before:always;break-before:page;' : ''}
+        ">
+
+          ${
+            idx === 0
+              ? headerBlock
+              : `
+                <div style="
+                  font-size:10px;
+                  color:#64748b;
+                  margin-bottom:10px;
+                  padding-bottom:6px;
+                  border-bottom:1px solid #e2e8f0;
+                  display:flex;
+                  justify-content:space-between;
+                ">
+                  <strong>${esc(appData.shop.shop_name)} — ${esc(st.statement_id)}</strong>
+                  <span>Page ${idx + 1} of ${chunks.length}</span>
+                </div>
+              `
+          }
+
+          <table style="
+            width:100%;
+            border-collapse:collapse;
+            table-layout:auto;
+          ">
+            <thead>
+              <tr style="
+                background:#0f172a;
+                color:#ffffff;
+                text-align:left;
+              ">
+                <th style="padding:7px;font-size:10px;">Date</th>
+                <th style="padding:7px;font-size:10px;">Details</th>
+                <th style="padding:7px;font-size:10px;">Type</th>
+                <th style="padding:7px;font-size:10px;text-align:right;">
+                  Amount (AED)
+                </th>
+              </tr>
+            </thead>
+
+            <tbody>
+              ${rowsHTML}
+            </tbody>
+          </table>
+
+          <div style="
+            margin-top:8px;
+            text-align:right;
+            color:#94a3b8;
+            font-size:9px;
+          ">
+            Page ${idx + 1} of ${chunks.length}
+          </div>
+
+        </div>
+      `;
+    }).join('');
+
+    // Create a visible rendering container outside the screen.
+    wrapper = document.createElement('div');
+
+    wrapper.id = 'pdf-render-container';
+
+    wrapper.style.cssText = `
+      position:absolute;
+      left:-10000px;
+      top:0;
+      width:794px;
+      background:#ffffff;
+      opacity:1;
+      visibility:visible;
+      pointer-events:none;
+      z-index:-1;
+    `;
+
+    wrapper.innerHTML = pagesHTML;
+
+    document.body.appendChild(wrapper);
+
+    // Wait for images to load before generating PDF.
+    const images = Array.from(wrapper.querySelectorAll('img'));
+
+    await Promise.all(
+      images.map(img => {
+        if (img.complete) return Promise.resolve();
+
+        return new Promise(resolve => {
+          img.onload = resolve;
+          img.onerror = resolve;
+
+          setTimeout(resolve, 5000);
+        });
+      })
+    );
+
+    // Allow browser to complete layout rendering.
+    await new Promise(resolve => setTimeout(resolve, 500));
+
+    const safeShop = String(
+      appData.shop.shop_name || 'Statement'
+    ).replace(/[^a-zA-Z0-9_-]/g, '_');
+
+    const safeStmt = String(
+      st.statement_id || 'Report'
+    ).replace(/[^a-zA-Z0-9_-]/g, '_');
+
+    const opt = {
+      margin: [5, 5, 5, 5],
+
+      filename: `${safeShop}_${safeStmt}.pdf`,
+
+      image: {
+        type: 'jpeg',
+        quality: 0.98
+      },
+
+      html2canvas: {
+        scale: 2,
+        useCORS: true,
+        allowTaint: false,
+        backgroundColor: '#ffffff',
+        logging: false,
+        scrollX: 0,
+        scrollY: 0,
+        windowWidth: 794
+      },
+
+      jsPDF: {
+        unit: 'mm',
+        format: 'a4',
+        orientation: 'portrait'
+      },
+
+      pagebreak: {
+        mode: ['css', 'legacy']
+      }
+    };
+
+    // Generate and download PDF.
+    await window.html2pdf()
+      .set(opt)
+      .from(wrapper)
+      .save();
+
+  } catch (error) {
+
+    console.error('PDF Download Error:', error);
+
+    alert(
+      'PDF generation failed.\n\n' +
+      (error.message || 'Unknown error') +
+      '\n\nPlease try again.'
+    );
+
+  } finally {
+
+    // Remove temporary PDF content.
+    if (wrapper && wrapper.parentNode) {
+      wrapper.parentNode.removeChild(wrapper);
+    }
+
+    // Restore download buttons.
+    buttons.forEach((btn, index) => {
+      btn.disabled = false;
+      btn.innerHTML = originalButtons[index];
+    });
+  }
+}
 
     init();
   </script>
