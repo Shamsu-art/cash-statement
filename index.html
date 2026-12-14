@@ -572,7 +572,6 @@
       document.getElementById('stmtModal').classList.remove('hidden');
     }
 
-
     function viewReceipt(url, category, date, amount) {
       currentReceiptInfo = { url, title: category, date, amount };
       document.getElementById('receiptImg').src = url;
@@ -618,15 +617,15 @@
       document.getElementById(id).classList.add('hidden');
     }
 
-        function downloadPDF(source) {
+    function downloadPDF(source) {
       const st = source === 'modal' ? modalStmt : activeStmt;
-      if (!st) return;
+      if (!st || !appData || !appData.shop) return;
 
       if (source === 'modal') {
         closeModal('stmtModal');
       }
 
-      const txs = st.transactions || [];
+      const txs = Array.isArray(st.transactions) ? st.transactions : [];
       const FIRST_PAGE_ROWS = 18;
       const NEXT_PAGE_ROWS = 18;
 
@@ -668,8 +667,8 @@
           <img src="${PDF_LOGO_URL}" crossorigin="anonymous" onerror="this.style.display='none'" alt="Preview Logo" style="height: 36px; width: auto; max-width: 110px; object-fit: contain; border-radius: 6px; flex-shrink: 0;">
         </div>
         <div style="display: flex; justify-content: space-between; font-size: 10.5px; margin-bottom: 8px;">
-          <div><strong>Statement ID:</strong> ${st.statement_id}<br><strong>Period:</strong> ${st.from_date} <strong>to</strong> ${st.to_date || 'Present'}</div>
-          <div style="text-align: right;"><strong>Status:</strong> <span style="color:${statusColor}; font-weight:bold;">${st.status}</span><br><strong>Generated:</strong> ${appData.last_updated}</div>
+          <div><strong>Statement ID:</strong> ${st.statement_id || ''}<br><strong>Period:</strong> ${st.from_date || ''} <strong>to</strong> ${st.to_date || 'Present'}</div>
+          <div style="text-align: right;"><strong>Status:</strong> <span style="color:${statusColor}; font-weight:bold;">${st.status || ''}</span><br><strong>Generated:</strong> ${appData.last_updated || ''}</div>
         </div>
         <table style="width: 100%; border-collapse: collapse; margin-bottom: 9px; background: #f8fafc; font-size: 10.5px;">
           <tr>
@@ -690,7 +689,7 @@
 
         return `
           <div style="padding: 4px 8px; font-family: Arial, sans-serif; color: #1e293b; background: #ffffff; box-sizing: border-box; ${pageBreakStyle}">
-            ${idx === 0 ? headerBlock : `<div style="font-size: 10.5px; color: #64748b; margin-bottom: 7px; padding-bottom: 4px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between;"><span><strong>${appData.shop.shop_name || ''}</strong> — ${st.statement_id}</span><span>Page ${idx + 1} of ${chunks.length}</span></div>`}
+            ${idx === 0 ? headerBlock : `<div style="font-size: 10.5px; color: #64748b; margin-bottom: 7px; padding-bottom: 4px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between;"><span><strong>${appData.shop.shop_name || ''}</strong> — ${st.statement_id || ''}</span><span>Page ${idx + 1} of ${chunks.length}</span></div>`}
             <table style="width: 100%; border-collapse: collapse;">
               <thead>
                 <tr style="background: #0f172a; color: white; text-align: left; font-size: 10.5px;">
@@ -708,16 +707,22 @@
 
       const wrapper = document.createElement('div');
       wrapper.style.position = 'fixed';
-      wrapper.style.left = '-9999px';
+      wrapper.style.left = '0';
       wrapper.style.top = '0';
       wrapper.style.width = '794px';
+      wrapper.style.opacity = '0.01';
+      wrapper.style.pointerEvents = 'none';
+      wrapper.style.zIndex = '9999';
       wrapper.style.background = '#ffffff';
       wrapper.innerHTML = pagesHTML;
       document.body.appendChild(wrapper);
 
+      const safeShop = String(appData.shop.shop_name || 'Statement').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const safeStmt = String(st.statement_id || 'Report').replace(/[^a-zA-Z0-9_-]/g, '_');
+
       const opt = {
         margin: [0.08, 0.14, 0.08, 0.14],
-        filename: `${appData.shop.shop_name}_${st.statement_id}.pdf`,
+        filename: `${safeShop}_${safeStmt}.pdf`,
         image: { type: 'jpeg', quality: 0.98 },
         html2canvas: { scale: 2, useCORS: true, scrollY: 0 },
         jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' },
