@@ -617,17 +617,58 @@
       document.getElementById(id).classList.add('hidden');
     }
 
-        async function loadImageAsDataUrl(url) {
+            async function loadImageAsDataUrl(url, cornerRadius = 14) {
       if (!url) return null;
       try {
         const res = await fetch(url, { mode: 'cors' });
         if (!res.ok) return null;
         const blob = await res.blob();
-        return await new Promise((resolve) => {
+
+        const rawDataUrl = await new Promise((resolve) => {
           const reader = new FileReader();
           reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : null);
           reader.onerror = () => resolve(null);
           reader.readAsDataURL(blob);
+        });
+
+        if (!rawDataUrl) return null;
+
+        // Round all 4 corners on a high-res canvas while preserving aspect ratio
+        return await new Promise((resolve) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => {
+            const w = img.naturalWidth || 1408;
+            const h = img.naturalHeight || 704;
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              resolve(rawDataUrl);
+              return;
+            }
+
+            const r = Math.min(cornerRadius * (w / 100), w / 4, h / 4);
+            ctx.clearRect(0, 0, w, h);
+            ctx.beginPath();
+            ctx.moveTo(r, 0);
+            ctx.lineTo(w - r, 0);
+            ctx.quadraticCurveTo(w, 0, w, r);
+            ctx.lineTo(w, h - r);
+            ctx.quadraticCurveTo(w, h, w - r, h);
+            ctx.lineTo(r, h);
+            ctx.quadraticCurveTo(0, h, 0, h - r);
+            ctx.lineTo(0, r);
+            ctx.quadraticCurveTo(0, 0, r, 0);
+            ctx.closePath();
+            ctx.clip();
+
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/png'));
+          };
+          img.onerror = () => resolve(rawDataUrl);
+          img.src = rawDataUrl;
         });
       } catch (e) {
         return null;
@@ -659,14 +700,8 @@
 
       try {
         const logoSourceUrl = PDF_LOGO_URL || appData.shop.logo_url || "";
-        const logoDataUrl = await loadImageAsDataUrl(logoSourceUrl);
-
-        let logoFormat = 'JPEG';
-        if (logoDataUrl && logoDataUrl.startsWith('data:image/png')) {
-          logoFormat = 'PNG';
-        } else if (logoDataUrl && logoDataUrl.startsWith('data:image/webp')) {
-          logoFormat = 'WEBP';
-        }
+        const logoDataUrl = await loadImageAsDataUrl(logoSourceUrl, 12);
+        const logoFormat = 'PNG';
 
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' });
@@ -683,32 +718,57 @@
         const drawHeader = (isFirstPage) => {
           y = 32;
           if (isFirstPage) {
-            const logoW = 72;
-            const logoH = 36;
+            // 1408x704 is a 2:1 aspect ratio -> e.g. 76pt wide x 38pt high
+            const logoW = 76;
+            const logoH = 38;
+            const gapBeforeLine = 7;
             const textMaxW = contentWidth - (logoDataUrl ? logoW + 14 : 0);
 
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(16);
             doc.setTextColor(15, 23, 42);
             const shopTitleLines = doc.splitTextToSize(safeText(appData.shop.shop_name || 'Account Statement'), textMaxW);
-            doc.text(shopTitleLines, margin, y);
 
-            const afterTitleY = y + shopTitleLines.length * 18;
             doc.setFont('helvetica', 'normal');
             doc.setFontSize(10);
             doc.setTextColor(100, 116, 139);
             const headlineLines = doc.splitTextToSize(safeText(appData.shop.headline || 'Transaction Statement'), textMaxW);
-            doc.text(headlineLines, margin, afterTitleY);
 
+            const titleLineH = 17;
+            const headlineLineH = 12;
+            const gapBetweenTitleAndHeadline = 4;
+            const textBlockH =
+              (shopTitleLines.length * titleLineH) +
+              gapBetweenTitleAndHeadline +
+              (headlineLines.length * headlineLineH);
+
+            const blockH = Math.max(textBlockH, logoDataUrl ? logoH : 0);
+            const blockTopY = y;
+            const blockBottomY = blockTopY + blockH;
+
+            // Align text block bottom with blockBottomY (right above the header line)
+            const textStartY = blockBottomY - textBlockH + (titleLineH - 4);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(16);
+            doc.setTextColor(15, 23, 42);
+            doc.text(shopTitleLines, margin, textStartY);
+
+            const headlineStartY = textStartY + (shopTitleLines.length * titleLineH) + gapBetweenTitleAndHeadline - 3;
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(10);
+            doc.setTextColor(100, 116, 139);
+            doc.text(headlineLines, margin, headlineStartY);
+
+            // Align logo bottom with blockBottomY (right above the header line)
             if (logoDataUrl) {
               try {
-                doc.addImage(logoDataUrl, logoFormat, pageWidth - margin - logoW, y - 4, logoW, logoH, undefined, 'FAST');
+                const logoY = blockBottomY - logoH;
+                doc.addImage(logoDataUrl, logoFormat, pageWidth - margin - logoW, logoY, logoW, logoH, undefined, 'FAST');
               } catch (imgErr) {}
             }
 
-            const headerBottomY = Math.max(afterTitleY + headlineLines.length * 12, y + logoH - 2) + 8;
-            y = headerBottomY;
-
+            // Header divider line sitting cleanly right below both text and logo
+            y = blockBottomY + gapBeforeLine;
             doc.setDrawColor(15, 23, 42);
             doc.setLineWidth(1.5);
             doc.line(margin, y, pageWidth - margin, y);
@@ -882,7 +942,6 @@
         });
       }
     }
-
 
     init();
   </script>
