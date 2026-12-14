@@ -618,6 +618,7 @@
     }
 
     
+
 async function downloadPDF(source) {
   const st = source === 'modal' ? modalStmt : activeStmt;
 
@@ -656,7 +657,6 @@ async function downloadPDF(source) {
     const statusColor =
       st.status === 'Open' ? '#2563eb' : '#e11d48';
 
-    // Prevent HTML values from breaking the PDF layout.
     const esc = (value) => {
       return String(value ?? '').replace(/[&<>"']/g, char => ({
         '&': '&amp;',
@@ -718,7 +718,7 @@ async function downloadPDF(source) {
       `;
     };
 
-    // First page header.
+    // Logo.
     const logoHTML = PDF_LOGO_URL
       ? `<img
           src="${esc(PDF_LOGO_URL)}"
@@ -728,6 +728,7 @@ async function downloadPDF(source) {
         >`
       : '';
 
+    // First page header.
     const headerBlock = `
       <div style="
         display:flex;
@@ -821,7 +822,7 @@ async function downloadPDF(source) {
       </table>
     `;
 
-    // Build individual pages.
+    // Build pages.
     const pagesHTML = chunks.map((chunk, idx) => {
 
       const rowsHTML = chunk.length
@@ -842,6 +843,7 @@ async function downloadPDF(source) {
       return `
         <div class="pdf-page" style="
           width:794px;
+          min-height:1123px;
           box-sizing:border-box;
           padding:12px 14px;
           background:#ffffff;
@@ -902,50 +904,63 @@ async function downloadPDF(source) {
           ">
             Page ${idx + 1} of ${chunks.length}
           </div>
-
         </div>
       `;
     }).join('');
 
-    // Create a visible rendering container outside the screen.
+    // Create rendering container.
     wrapper = document.createElement('div');
-
     wrapper.id = 'pdf-render-container';
 
     wrapper.style.cssText = `
-      position:absolute;
-      left:-10000px;
+      position:fixed;
+      left:0;
       top:0;
       width:794px;
       background:#ffffff;
       opacity:1;
       visibility:visible;
       pointer-events:none;
-      z-index:-1;
+      z-index:99999;
+      overflow:visible;
     `;
 
     wrapper.innerHTML = pagesHTML;
-
     document.body.appendChild(wrapper);
 
-    // Wait for images to load before generating PDF.
+    // Wait for images to load.
     const images = Array.from(wrapper.querySelectorAll('img'));
 
     await Promise.all(
       images.map(img => {
-        if (img.complete) return Promise.resolve();
-
         return new Promise(resolve => {
-          img.onload = resolve;
-          img.onerror = resolve;
+          if (img.complete) {
+            if (img.naturalWidth === 0) img.remove();
+            resolve();
+            return;
+          }
 
-          setTimeout(resolve, 5000);
+          const finish = () => {
+            if (img.naturalWidth === 0) img.remove();
+            resolve();
+          };
+
+          img.onload = finish;
+          img.onerror = finish;
+
+          setTimeout(finish, 5000);
         });
       })
     );
 
-    // Allow browser to complete layout rendering.
-    await new Promise(resolve => setTimeout(resolve, 500));
+    // Wait for browser layout and painting.
+    await new Promise(resolve =>
+      requestAnimationFrame(() =>
+        requestAnimationFrame(resolve)
+      )
+    );
+
+    await new Promise(resolve => setTimeout(resolve, 300));
 
     const safeShop = String(
       appData.shop.shop_name || 'Statement'
@@ -970,10 +985,11 @@ async function downloadPDF(source) {
         useCORS: true,
         allowTaint: false,
         backgroundColor: '#ffffff',
-        logging: false,
+        logging: true,
         scrollX: 0,
         scrollY: 0,
-        windowWidth: 794
+        windowWidth: 794,
+        windowHeight: Math.max(1123, wrapper.scrollHeight)
       },
 
       jsPDF: {
@@ -987,7 +1003,7 @@ async function downloadPDF(source) {
       }
     };
 
-    // Generate and download PDF.
+    // Generate PDF.
     await window.html2pdf()
       .set(opt)
       .from(wrapper)
@@ -1005,12 +1021,10 @@ async function downloadPDF(source) {
 
   } finally {
 
-    // Remove temporary PDF content.
     if (wrapper && wrapper.parentNode) {
       wrapper.parentNode.removeChild(wrapper);
     }
 
-    // Restore download buttons.
     buttons.forEach((btn, index) => {
       btn.disabled = false;
       btn.innerHTML = originalButtons[index];
