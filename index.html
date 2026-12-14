@@ -15,7 +15,7 @@
   <meta name="twitter:image" content="https://lh3.googleusercontent.com/d/1qZAo7pP-nYkyhB2HQUBBnC0ff30jc9mt">
 
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
@@ -617,15 +617,14 @@
       document.getElementById(id).classList.add('hidden');
     }
 
-    async function downloadPDF(source) {
+    function downloadPDF(source) {
       const st = source === 'modal' ? modalStmt : activeStmt;
-
       if (!st || !appData || !appData.shop) {
         alert("Statement data not available.");
         return;
       }
 
-      if (typeof window.html2pdf !== 'function') {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
         alert("PDF library failed to load. Please refresh and try again.");
         return;
       }
@@ -634,179 +633,197 @@
         closeModal('stmtModal');
       }
 
-      const buttons = Array.from(
-        document.querySelectorAll('button[onclick*="downloadPDF"]')
-      );
-      const originalButtons = buttons.map(btn => btn.innerHTML);
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' });
 
-      buttons.forEach(btn => {
-        btn.disabled = true;
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Preparing...';
-      });
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const margin = 28;
+      const contentWidth = pageWidth - margin * 2;
+      let y = 32;
 
-      let wrapper = null;
+      const money = (v) => (Number(v) || 0).toFixed(2);
+      const safeText = (v) => String(v ?? '');
 
-      try {
-        const txs = Array.isArray(st.transactions) ? st.transactions : [];
-        const FIRST_PAGE_ROWS = 18;
-        const NEXT_PAGE_ROWS = 18;
-        const statusColor = st.status === 'Open' ? '#2563eb' : '#e11d48';
+      const drawHeader = (isFirstPage) => {
+        y = 32;
+        if (isFirstPage) {
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(16);
+          doc.setTextColor(15, 23, 42);
+          doc.text(safeText(appData.shop.shop_name || 'Account Statement'), margin, y);
 
-        const esc = (value) => String(value ?? '').replace(/[&<>"']/g, char => ({
-          '&': '&amp;',
-          '<': '&lt;',
-          '>': '&gt;',
-          '"': '&quot;',
-          "'": '&#39;'
-        })[char]);
+          y += 14;
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(10);
+          doc.setTextColor(100, 116, 139);
+          doc.text(safeText(appData.shop.headline || 'Transaction Statement'), margin, y);
 
-        const money = (value) => (Number(value) || 0).toFixed(2);
+          y += 8;
+          doc.setDrawColor(15, 23, 42);
+          doc.setLineWidth(1.5);
+          doc.line(margin, y, pageWidth - margin, y);
 
-        const chunks = [];
-        if (txs.length === 0) {
-          chunks.push([]);
-        } else {
-          chunks.push(txs.slice(0, FIRST_PAGE_ROWS));
-          for (let i = FIRST_PAGE_ROWS; i < txs.length; i += NEXT_PAGE_ROWS) {
-            chunks.push(txs.slice(i, i + NEXT_PAGE_ROWS));
+          y += 16;
+          doc.setFontSize(9.5);
+          doc.setTextColor(30, 41, 59);
+          doc.setFont('helvetica', 'bold');
+          doc.text('Statement ID: ', margin, y);
+          doc.setFont('helvetica', 'normal');
+          doc.text(safeText(st.statement_id), margin + 68, y);
+
+          doc.setFont('helvetica', 'bold');
+          doc.text('Status: ', pageWidth - margin - 120, y);
+          if (st.status === 'Open') {
+            doc.setTextColor(37, 99, 235);
+          } else {
+            doc.setTextColor(225, 29, 72);
           }
+          doc.text(safeText(st.status || ''), pageWidth - margin - 82, y);
+
+          y += 13;
+          doc.setTextColor(30, 41, 59);
+          doc.setFont('helvetica', 'bold');
+          doc.text('Period: ', margin, y);
+          doc.setFont('helvetica', 'normal');
+          doc.text(`${safeText(st.from_date)} to ${safeText(st.to_date || 'Present')}`, margin + 40, y);
+
+          doc.setFont('helvetica', 'bold');
+          doc.text('Updated: ', pageWidth - margin - 150, y);
+          doc.setFont('helvetica', 'normal');
+          doc.text(safeText(appData.last_updated || ''), pageWidth - margin - 102, y);
+
+          y += 14;
+          const boxW = contentWidth / 4;
+          const boxH = 34;
+          const summaryCards = [
+            { label: 'Opening Balance', val: `AED ${money(st.opening_balance)}`, bg: [248, 250, 252], fg: [15, 23, 42] },
+            { label: 'Total Cash In', val: `AED ${money(st.total_cash_in)}`, bg: [248, 250, 252], fg: [5, 150, 105] },
+            { label: 'Total Expense', val: `AED ${money(st.total_cash_out)}`, bg: [248, 250, 252], fg: [225, 29, 72] },
+            { label: 'Closing Balance', val: `AED ${money(st.closing_balance)}`, bg: [239, 246, 255], fg: [29, 78, 216] }
+          ];
+
+          summaryCards.forEach((c, idx) => {
+            const bx = margin + idx * boxW;
+            doc.setFillColor(c.bg[0], c.bg[1], c.bg[2]);
+            doc.setDrawColor(203, 213, 225);
+            doc.setLineWidth(0.6);
+            doc.rect(bx, y, boxW, boxH, 'FD');
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8);
+            doc.setTextColor(100, 116, 139);
+            doc.text(c.label, bx + 6, y + 12);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(9.5);
+            doc.setTextColor(c.fg[0], c.fg[1], c.fg[2]);
+            doc.text(c.val, bx + 6, y + 26);
+          });
+
+          y += boxH + 14;
+        } else {
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(9.5);
+          doc.setTextColor(100, 116, 139);
+          doc.text(`${safeText(appData.shop.shop_name)} — ${safeText(st.statement_id)}`, margin, y);
+          doc.text(`Page ${doc.getNumberOfPages()}`, pageWidth - margin, y, { align: 'right' });
+          y += 10;
         }
 
-        const buildRowHTML = (t) => {
-          const amt = Number(t.amount) || 0;
+        // Table Header
+        const headerH = 22;
+        doc.setFillColor(15, 23, 42);
+        doc.rect(margin, y, contentWidth, headerH, 'F');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9);
+        doc.setTextColor(255, 255, 255);
+        doc.text('Date', margin + 6, y + 14);
+        doc.text('Details', margin + 78, y + 14);
+        doc.text('Type', margin + contentWidth - 135, y + 14);
+        doc.text('Amount (AED)', pageWidth - margin - 6, y + 14, { align: 'right' });
+        y += headerH;
+      };
+
+      drawHeader(true);
+
+      const txs = Array.isArray(st.transactions) ? st.transactions : [];
+      if (txs.length === 0) {
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(10);
+        doc.setTextColor(148, 163, 184);
+        doc.text('No transactions found.', pageWidth / 2, y + 24, { align: 'center' });
+      } else {
+        const detailsMaxW = contentWidth - 78 - 145;
+
+        txs.forEach((t) => {
+          const catLine = safeText(t.category);
+          const descLines = t.description ? doc.splitTextToSize(safeText(t.description), detailsMaxW) : [];
+          const catLines = catLine ? doc.splitTextToSize(catLine, detailsMaxW) : [];
+          const totalTextLines = Math.max(1, catLines.length + descLines.length);
+          const rowH = Math.max(22, totalTextLines * 11 + 8);
+
+          if (y + rowH > pageHeight - 28) {
+            doc.addPage();
+            drawHeader(false);
+          }
+
+          doc.setDrawColor(226, 232, 240);
+          doc.setLineWidth(0.5);
+          doc.line(margin, y + rowH, pageWidth - margin, y + rowH);
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8.5);
+          doc.setTextColor(30, 41, 59);
+          doc.text(safeText(t.date), margin + 6, y + 13);
+
+          let ty = y + 13;
+          if (catLines.length > 0) {
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(9);
+            doc.setTextColor(15, 23, 42);
+            doc.text(catLines, margin + 78, ty);
+            ty += catLines.length * 11;
+          }
+          if (descLines.length > 0) {
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8);
+            doc.setTextColor(71, 85, 105);
+            doc.text(descLines, margin + 78, ty);
+          }
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8.5);
+          doc.setTextColor(51, 65, 85);
+          doc.text(safeText(t.type), margin + contentWidth - 135, y + 13);
+
           const isCashIn = t.type === 'Cash In';
-          return `
-            <tr style="border-bottom:1px solid #e2e8f0;">
-              <td style="padding:5px 7px;font-size:10px;vertical-align:top;white-space:nowrap;">${esc(t.date)}</td>
-              <td style="padding:5px 7px;font-size:10px;vertical-align:top;word-break:break-word;">
-                <strong>${esc(t.category)}</strong>${t.description ? `<br><span style="color:#475569;font-size:9px;line-height:1.3;">${esc(t.description)}</span>` : ''}
-              </td>
-              <td style="padding:5px 7px;font-size:10px;vertical-align:top;">${esc(t.type)}</td>
-              <td style="padding:5px 7px;font-size:10px;text-align:right;font-weight:bold;white-space:nowrap;color:${isCashIn ? '#059669' : '#e11d48'};">
-                ${isCashIn ? '+' : '-'} ${money(amt)}
-              </td>
-            </tr>
-          `;
-        };
+          const sign = isCashIn ? '+' : '-';
+          if (isCashIn) {
+            doc.setTextColor(5, 150, 105);
+          } else {
+            doc.setTextColor(225, 29, 72);
+          }
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(9);
+          doc.text(`${sign} ${money(t.amount)}`, pageWidth - margin - 6, y + 13, { align: 'right' });
 
-        const logoHTML = PDF_LOGO_URL
-          ? `<img src="${esc(PDF_LOGO_URL)}" crossorigin="anonymous" onerror="this.remove()" alt="Logo" style="height:36px;width:auto;max-width:110px;object-fit:contain;">`
-          : '';
-
-        const headerBlock = `
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:2px solid #0f172a;padding-bottom:7px;margin-bottom:9px;">
-            <div style="min-width:0;">
-              <h2 style="margin:0;color:#0f172a;font-size:17px;line-height:1.25;">${esc(appData.shop.shop_name)}</h2>
-              <p style="margin:2px 0 0;font-size:10px;color:#64748b;">${esc(appData.shop.headline || 'Account Statement')}</p>
-            </div>
-            ${logoHTML}
-          </div>
-
-          <div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:9px;line-height:1.6;">
-            <div>
-              <strong>Statement ID:</strong> ${esc(st.statement_id)}<br>
-              <strong>Period:</strong> ${esc(st.from_date)} <strong>to</strong> ${esc(st.to_date || 'Present')}
-            </div>
-            <div style="text-align:right;">
-              <strong>Status:</strong> <span style="color:${statusColor};font-weight:bold;">${esc(st.status)}</span><br>
-              <strong>Generated:</strong> ${esc(appData.last_updated)}
-            </div>
-          </div>
-
-          <table style="width:100%;border-collapse:collapse;margin-bottom:10px;background:#f8fafc;font-size:10px;">
-            <tr>
-              <td style="padding:6px 7px;border:1px solid #cbd5e1;"><strong>Opening Balance</strong><br>AED ${money(st.opening_balance)}</td>
-              <td style="padding:6px 7px;border:1px solid #cbd5e1;color:#059669;"><strong>Total Cash In</strong><br>AED ${money(st.total_cash_in)}</td>
-              <td style="padding:6px 7px;border:1px solid #cbd5e1;color:#e11d48;"><strong>Total Expense</strong><br>AED ${money(st.total_cash_out)}</td>
-              <td style="padding:6px 7px;border:1px solid #cbd5e1;background:#eff6ff;color:#1d4ed8;"><strong>Closing Balance</strong><br>AED ${money(st.closing_balance)}</td>
-            </tr>
-          </table>
-        `;
-
-        const pagesHTML = chunks.map((chunk, idx) => {
-          const rowsHTML = chunk.length
-            ? chunk.map(buildRowHTML).join('')
-            : `<tr><td colspan="4" style="padding:18px;text-align:center;font-size:11px;color:#94a3b8;">No transactions found.</td></tr>`;
-
-          return `
-            <div class="pdf-page" style="width:794px;box-sizing:border-box;padding:10px 12px;background:#ffffff;color:#1e293b;font-family:Arial,sans-serif;${idx > 0 ? 'page-break-before:always;break-before:page;' : ''}">
-              ${idx === 0 ? headerBlock : `<div style="font-size:10px;color:#64748b;margin-bottom:8px;padding-bottom:5px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;"><strong>${esc(appData.shop.shop_name)} — ${esc(st.statement_id)}</strong><span>Page ${idx + 1} of ${chunks.length}</span></div>`}
-              <table style="width:100%;border-collapse:collapse;">
-                <thead>
-                  <tr style="background:#0f172a;color:#ffffff;text-align:left;">
-                    <th style="padding:6px 7px;font-size:10px;">Date</th>
-                    <th style="padding:6px 7px;font-size:10px;">Details</th>
-                    <th style="padding:6px 7px;font-size:10px;">Type</th>
-                    <th style="padding:6px 7px;font-size:10px;text-align:right;">Amount (AED)</th>
-                  </tr>
-                </thead>
-                <tbody>${rowsHTML}</tbody>
-              </table>
-              <div style="margin-top:8px;text-align:right;color:#94a3b8;font-size:9px;">Page ${idx + 1} of ${chunks.length}</div>
-            </div>
-          `;
-        }).join('');
-
-        wrapper = document.createElement('div');
-        wrapper.id = 'pdf-render-container';
-        wrapper.style.cssText = 'position:fixed;left:0;top:0;width:794px;background:#ffffff;opacity:0.01;pointer-events:none;z-index:99999;overflow:visible;';
-        wrapper.innerHTML = pagesHTML;
-        document.body.appendChild(wrapper);
-
-        const images = Array.from(wrapper.querySelectorAll('img'));
-        await Promise.all(
-          images.map(img => new Promise(resolve => {
-            if (img.complete) {
-              if (img.naturalWidth === 0) img.remove();
-              resolve();
-              return;
-            }
-            const finish = () => {
-              if (img.naturalWidth === 0) img.remove();
-              resolve();
-            };
-            img.onload = finish;
-            img.onerror = finish;
-            setTimeout(finish, 4000);
-          }))
-        );
-
-        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        await new Promise(resolve => setTimeout(resolve, 200));
-
-        const safeShop = String(appData.shop.shop_name || 'Statement').replace(/[^a-zA-Z0-9_-]/g, '_');
-        const safeStmt = String(st.statement_id || 'Report').replace(/[^a-zA-Z0-9_-]/g, '_');
-
-        const opt = {
-          margin: [5, 5, 5, 5],
-          filename: `${safeShop}_${safeStmt}.pdf`,
-          image: { type: 'jpeg', quality: 0.98 },
-          html2canvas: {
-            scale: 2,
-            useCORS: true,
-            allowTaint: false,
-            backgroundColor: '#ffffff',
-            scrollX: 0,
-            scrollY: 0,
-            windowWidth: 794
-          },
-          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-          pagebreak: { mode: ['css', 'legacy'] }
-        };
-
-        await window.html2pdf().set(opt).from(wrapper).save();
-      } catch (error) {
-        console.error('PDF Download Error:', error);
-        alert('PDF generation failed. Please try again.');
-      } finally {
-        if (wrapper && wrapper.parentNode) {
-          wrapper.parentNode.removeChild(wrapper);
-        }
-        buttons.forEach((btn, index) => {
-          btn.disabled = false;
-          btn.innerHTML = originalButtons[index];
+          y += rowH;
         });
       }
+
+      const totalPages = doc.getNumberOfPages();
+      for (let p = 1; p <= totalPages; p++) {
+        doc.setPage(p);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8);
+        doc.setTextColor(148, 163, 184);
+        doc.text(`Page ${p} of ${totalPages}`, pageWidth - margin, pageHeight - 12, { align: 'right' });
+      }
+
+      const safeShop = String(appData.shop.shop_name || 'Statement').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const safeStmt = String(st.statement_id || 'Report').replace(/[^a-zA-Z0-9_-]/g, '_');
+      doc.save(`${safeShop}_${safeStmt}.pdf`);
     }
 
     init();
