@@ -613,46 +613,47 @@
 
       const rows = (st.transactions || []).map(t => {
         const amt = Number(t.amount) || 0;
+        const isCashIn = t.type === 'Cash In';
         return `
-          <tr style="border-bottom: 1px solid #e2e8f0; page-break-inside: avoid;">
-            <td style="padding: 6px 8px; font-size: 11px;">${t.date || ""}</td>
-            <td style="padding: 6px 8px; font-size: 11px;"><strong>${t.category || ""}</strong>${t.description ? `<br><span style="color:#64748b; font-size:10px;">${t.description}</span>` : ''}</td>
-            <td style="padding: 6px 8px; font-size: 11px;">${t.type || ""}</td>
-            <td style="padding: 6px 8px; font-size: 11px; text-align: right; font-weight: bold; color: ${t.type === 'Cash In' ? '#059669' : '#e11d48'};">
-              ${t.type === 'Cash In' ? '+' : '-'} ${amt.toFixed(2)}
+          <tr style="border-bottom: 1px solid #e2e8f0; page-break-inside: avoid; break-inside: avoid;">
+            <td style="padding: 5px 7px; font-size: 10.5px; vertical-align: top; white-space: nowrap;">${t.date || ""}</td>
+            <td style="padding: 5px 7px; font-size: 10.5px; vertical-align: top; word-break: break-word;"><strong>${t.category || ""}</strong>${t.description ? `<br><span style="color:#475569; font-size:9.5px; line-height:1.3;">${t.description}</span>` : ''}</td>
+            <td style="padding: 5px 7px; font-size: 10.5px; vertical-align: top; white-space: nowrap;">${t.type || ""}</td>
+            <td style="padding: 5px 7px; font-size: 10.5px; vertical-align: top; text-align: right; font-weight: bold; white-space: nowrap; color: ${isCashIn ? '#059669' : '#e11d48'};">
+              ${isCashIn ? '+' : '-'} ${amt.toFixed(2)}
             </td>
           </tr>
         `;
       }).join('');
 
       const htmlContent = `
-        <div style="padding: 10px 14px; font-family: Arial, sans-serif; color: #1e293b; background: #ffffff; box-sizing: border-box;">
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 10px;">
+        <div style="padding: 8px 12px; font-family: Arial, sans-serif; color: #1e293b; background: #ffffff; box-sizing: border-box;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 2px solid #0f172a; padding-bottom: 7px; margin-bottom: 9px; page-break-inside: avoid; break-inside: avoid;">
             <div style="min-width: 0;">
-              <h2 style="margin: 0; color: #0f172a; font-size: 18px; line-height: 1.2;">${appData.shop.shop_name || ''}</h2>
-              <p style="margin: 2px 0 0; font-size: 11px; color: #64748b;">${appData.shop.headline || 'Account Statement'}</p>
+              <h2 style="margin: 0; color: #0f172a; font-size: 17px; line-height: 1.2;">${appData.shop.shop_name || ''}</h2>
+              <p style="margin: 2px 0 0; font-size: 10.5px; color: #64748b;">${appData.shop.headline || 'Account Statement'}</p>
             </div>
-            <img src="${PDF_LOGO_URL}" crossorigin="anonymous" onerror="this.style.display='none'" alt="Preview Logo" style="height: 40px; width: auto; max-width: 110px; object-fit: contain; border-radius: 6px; flex-shrink: 0;">
+            <img src="${PDF_LOGO_URL}" crossorigin="anonymous" onerror="this.style.display='none'" alt="Preview Logo" style="height: 38px; width: auto; max-width: 110px; object-fit: contain; border-radius: 6px; flex-shrink: 0;">
           </div>
-          <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 10px;">
+          <div style="display: flex; justify-content: space-between; font-size: 10.5px; margin-bottom: 9px; page-break-inside: avoid; break-inside: avoid;">
             <div><strong>Statement ID:</strong> ${st.statement_id}<br><strong>Period:</strong> ${st.from_date} <strong>to</strong> ${st.to_date || 'Present'}</div>
             <div style="text-align: right;"><strong>Status:</strong> ${st.status}<br><strong>Generated:</strong> ${appData.last_updated}</div>
           </div>
-          <table style="width: 100%; border-collapse: collapse; margin-bottom: 12px; background: #f8fafc; font-size: 11px;">
+          <table style="width: 100%; border-collapse: collapse; margin-bottom: 10px; background: #f8fafc; font-size: 10.5px; page-break-inside: avoid; break-inside: avoid;">
             <tr>
-              <td style="padding: 7px 8px; border: 1px solid #cbd5e1;"><strong>Opening Balance:</strong><br>AED ${(Number(st.opening_balance)||0).toFixed(2)}</td>
-              <td style="padding: 7px 8px; border: 1px solid #cbd5e1;"><strong>Total Cash In:</strong><br>AED ${(Number(st.total_cash_in)||0).toFixed(2)}</td>
-              <td style="padding: 7px 8px; border: 1px solid #cbd5e1;"><strong>Total Expense:</strong><br>AED ${(Number(st.total_cash_out)||0).toFixed(2)}</td>
-              <td style="padding: 7px 8px; border: 1px solid #cbd5e1; background: #eff6ff;"><strong>Closing Balance:</strong><br>AED ${(Number(st.closing_balance)||0).toFixed(2)}</td>
+              <td style="padding: 6px 7px; border: 1px solid #cbd5e1;"><strong>Opening Balance:</strong><br><span style="color:#0f172a; font-weight:bold;">AED ${(Number(st.opening_balance)||0).toFixed(2)}</span></td>
+              <td style="padding: 6px 7px; border: 1px solid #cbd5e1;"><strong>Total Cash In:</strong><br><span style="color:#059669; font-weight:bold;">AED ${(Number(st.total_cash_in)||0).toFixed(2)}</span></td>
+              <td style="padding: 6px 7px; border: 1px solid #cbd5e1;"><strong>Total Expense:</strong><br><span style="color:#e11d48; font-weight:bold;">AED ${(Number(st.total_cash_out)||0).toFixed(2)}</span></td>
+              <td style="padding: 6px 7px; border: 1px solid #cbd5e1; background: #eff6ff;"><strong>Closing Balance:</strong><br><span style="color:#1d4ed8; font-weight:bold;">AED ${(Number(st.closing_balance)||0).toFixed(2)}</span></td>
             </tr>
           </table>
           <table style="width: 100%; border-collapse: collapse;">
             <thead>
-              <tr style="background: #0f172a; color: white; text-align: left; font-size: 11px;">
-                <th style="padding: 6px 8px;">Date</th>
-                <th style="padding: 6px 8px;">Details</th>
-                <th style="padding: 6px 8px;">Type</th>
-                <th style="padding: 6px 8px; text-align: right;">Amount (AED)</th>
+              <tr style="background: #0f172a; color: white; text-align: left; font-size: 10.5px; page-break-inside: avoid; break-inside: avoid;">
+                <th style="padding: 6px 7px;">Date</th>
+                <th style="padding: 6px 7px;">Details</th>
+                <th style="padding: 6px 7px;">Type</th>
+                <th style="padding: 6px 7px; text-align: right;">Amount (AED)</th>
               </tr>
             </thead>
             <tbody>${rows}</tbody>
@@ -661,12 +662,12 @@
       `;
 
       const opt = {
-        margin: [0.12, 0.2, 0.12, 0.2],
+        margin: [0.1, 0.18, 0.1, 0.18],
         filename: `${appData.shop.shop_name}_${st.statement_id}.pdf`,
         image: { type: 'jpeg', quality: 0.96 },
         html2canvas: { scale: 2, useCORS: true },
         jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' },
-        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+        pagebreak: { mode: ['css', 'legacy'] }
       };
 
       html2pdf().set(opt).from(htmlContent).save();
