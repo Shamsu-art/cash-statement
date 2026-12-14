@@ -617,7 +617,24 @@
       document.getElementById(id).classList.add('hidden');
     }
 
-    function downloadPDF(source) {
+        async function loadImageAsDataUrl(url) {
+      if (!url) return null;
+      try {
+        const res = await fetch(url, { mode: 'cors' });
+        if (!res.ok) return null;
+        const blob = await res.blob();
+        return await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : null);
+          reader.onerror = () => resolve(null);
+          reader.readAsDataURL(blob);
+        });
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function downloadPDF(source) {
       const st = source === 'modal' ? modalStmt : activeStmt;
       if (!st || !appData || !appData.shop) {
         alert("Statement data not available.");
@@ -633,198 +650,239 @@
         closeModal('stmtModal');
       }
 
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' });
+      const buttons = Array.from(document.querySelectorAll('button[onclick*="downloadPDF"]'));
+      const originalButtons = buttons.map(btn => btn.innerHTML);
+      buttons.forEach(btn => {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Preparing...';
+      });
 
-      const pageWidth = doc.internal.pageSize.getWidth();
-      const pageHeight = doc.internal.pageSize.getHeight();
-      const margin = 28;
-      const contentWidth = pageWidth - margin * 2;
-      let y = 32;
+      try {
+        const logoSourceUrl = PDF_LOGO_URL || appData.shop.logo_url || "";
+        const logoDataUrl = await loadImageAsDataUrl(logoSourceUrl);
 
-      const money = (v) => (Number(v) || 0).toFixed(2);
-      const safeText = (v) => String(v ?? '');
-
-      const drawHeader = (isFirstPage) => {
-        y = 32;
-        if (isFirstPage) {
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(16);
-          doc.setTextColor(15, 23, 42);
-          doc.text(safeText(appData.shop.shop_name || 'Account Statement'), margin, y);
-
-          y += 14;
-          doc.setFont('helvetica', 'normal');
-          doc.setFontSize(10);
-          doc.setTextColor(100, 116, 139);
-          doc.text(safeText(appData.shop.headline || 'Transaction Statement'), margin, y);
-
-          y += 8;
-          doc.setDrawColor(15, 23, 42);
-          doc.setLineWidth(1.5);
-          doc.line(margin, y, pageWidth - margin, y);
-
-          y += 16;
-          doc.setFontSize(9.5);
-          doc.setTextColor(30, 41, 59);
-          doc.setFont('helvetica', 'bold');
-          doc.text('Statement ID: ', margin, y);
-          doc.setFont('helvetica', 'normal');
-          doc.text(safeText(st.statement_id), margin + 68, y);
-
-          doc.setFont('helvetica', 'bold');
-          doc.text('Status: ', pageWidth - margin - 120, y);
-          if (st.status === 'Open') {
-            doc.setTextColor(37, 99, 235);
-          } else {
-            doc.setTextColor(225, 29, 72);
-          }
-          doc.text(safeText(st.status || ''), pageWidth - margin - 82, y);
-
-          y += 13;
-          doc.setTextColor(30, 41, 59);
-          doc.setFont('helvetica', 'bold');
-          doc.text('Period: ', margin, y);
-          doc.setFont('helvetica', 'normal');
-          doc.text(`${safeText(st.from_date)} to ${safeText(st.to_date || 'Present')}`, margin + 40, y);
-
-          doc.setFont('helvetica', 'bold');
-          doc.text('Updated: ', pageWidth - margin - 150, y);
-          doc.setFont('helvetica', 'normal');
-          doc.text(safeText(appData.last_updated || ''), pageWidth - margin - 102, y);
-
-          y += 14;
-          const boxW = contentWidth / 4;
-          const boxH = 34;
-          const summaryCards = [
-            { label: 'Opening Balance', val: `AED ${money(st.opening_balance)}`, bg: [248, 250, 252], fg: [15, 23, 42] },
-            { label: 'Total Cash In', val: `AED ${money(st.total_cash_in)}`, bg: [248, 250, 252], fg: [5, 150, 105] },
-            { label: 'Total Expense', val: `AED ${money(st.total_cash_out)}`, bg: [248, 250, 252], fg: [225, 29, 72] },
-            { label: 'Closing Balance', val: `AED ${money(st.closing_balance)}`, bg: [239, 246, 255], fg: [29, 78, 216] }
-          ];
-
-          summaryCards.forEach((c, idx) => {
-            const bx = margin + idx * boxW;
-            doc.setFillColor(c.bg[0], c.bg[1], c.bg[2]);
-            doc.setDrawColor(203, 213, 225);
-            doc.setLineWidth(0.6);
-            doc.rect(bx, y, boxW, boxH, 'FD');
-
-            doc.setFont('helvetica', 'normal');
-            doc.setFontSize(8);
-            doc.setTextColor(100, 116, 139);
-            doc.text(c.label, bx + 6, y + 12);
-
-            doc.setFont('helvetica', 'bold');
-            doc.setFontSize(9.5);
-            doc.setTextColor(c.fg[0], c.fg[1], c.fg[2]);
-            doc.text(c.val, bx + 6, y + 26);
-          });
-
-          y += boxH + 14;
-        } else {
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(9.5);
-          doc.setTextColor(100, 116, 139);
-          doc.text(`${safeText(appData.shop.shop_name)} — ${safeText(st.statement_id)}`, margin, y);
-          doc.text(`Page ${doc.getNumberOfPages()}`, pageWidth - margin, y, { align: 'right' });
-          y += 10;
+        let logoFormat = 'JPEG';
+        if (logoDataUrl && logoDataUrl.startsWith('data:image/png')) {
+          logoFormat = 'PNG';
+        } else if (logoDataUrl && logoDataUrl.startsWith('data:image/webp')) {
+          logoFormat = 'WEBP';
         }
 
-        // Table Header
-        const headerH = 22;
-        doc.setFillColor(15, 23, 42);
-        doc.rect(margin, y, contentWidth, headerH, 'F');
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(9);
-        doc.setTextColor(255, 255, 255);
-        doc.text('Date', margin + 6, y + 14);
-        doc.text('Details', margin + 78, y + 14);
-        doc.text('Type', margin + contentWidth - 135, y + 14);
-        doc.text('Amount (AED)', pageWidth - margin - 6, y + 14, { align: 'right' });
-        y += headerH;
-      };
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' });
 
-      drawHeader(true);
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const pageHeight = doc.internal.pageSize.getHeight();
+        const margin = 28;
+        const contentWidth = pageWidth - margin * 2;
+        let y = 32;
 
-      const txs = Array.isArray(st.transactions) ? st.transactions : [];
-      if (txs.length === 0) {
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(10);
-        doc.setTextColor(148, 163, 184);
-        doc.text('No transactions found.', pageWidth / 2, y + 24, { align: 'center' });
-      } else {
-        const detailsMaxW = contentWidth - 78 - 145;
+        const money = (v) => (Number(v) || 0).toFixed(2);
+        const safeText = (v) => String(v ?? '');
 
-        txs.forEach((t) => {
-          const catLine = safeText(t.category);
-          const descLines = t.description ? doc.splitTextToSize(safeText(t.description), detailsMaxW) : [];
-          const catLines = catLine ? doc.splitTextToSize(catLine, detailsMaxW) : [];
-          const totalTextLines = Math.max(1, catLines.length + descLines.length);
-          const rowH = Math.max(22, totalTextLines * 11 + 8);
+        const drawHeader = (isFirstPage) => {
+          y = 32;
+          if (isFirstPage) {
+            const logoW = 72;
+            const logoH = 36;
+            const textMaxW = contentWidth - (logoDataUrl ? logoW + 14 : 0);
 
-          if (y + rowH > pageHeight - 28) {
-            doc.addPage();
-            drawHeader(false);
-          }
-
-          doc.setDrawColor(226, 232, 240);
-          doc.setLineWidth(0.5);
-          doc.line(margin, y + rowH, pageWidth - margin, y + rowH);
-
-          doc.setFont('helvetica', 'normal');
-          doc.setFontSize(8.5);
-          doc.setTextColor(30, 41, 59);
-          doc.text(safeText(t.date), margin + 6, y + 13);
-
-          let ty = y + 13;
-          if (catLines.length > 0) {
             doc.setFont('helvetica', 'bold');
-            doc.setFontSize(9);
+            doc.setFontSize(16);
             doc.setTextColor(15, 23, 42);
-            doc.text(catLines, margin + 78, ty);
-            ty += catLines.length * 11;
-          }
-          if (descLines.length > 0) {
+            const shopTitleLines = doc.splitTextToSize(safeText(appData.shop.shop_name || 'Account Statement'), textMaxW);
+            doc.text(shopTitleLines, margin, y);
+
+            const afterTitleY = y + shopTitleLines.length * 18;
             doc.setFont('helvetica', 'normal');
-            doc.setFontSize(8);
-            doc.setTextColor(71, 85, 105);
-            doc.text(descLines, margin + 78, ty);
-          }
+            doc.setFontSize(10);
+            doc.setTextColor(100, 116, 139);
+            const headlineLines = doc.splitTextToSize(safeText(appData.shop.headline || 'Transaction Statement'), textMaxW);
+            doc.text(headlineLines, margin, afterTitleY);
 
-          doc.setFont('helvetica', 'normal');
-          doc.setFontSize(8.5);
-          doc.setTextColor(51, 65, 85);
-          doc.text(safeText(t.type), margin + contentWidth - 135, y + 13);
+            if (logoDataUrl) {
+              try {
+                doc.addImage(logoDataUrl, logoFormat, pageWidth - margin - logoW, y - 4, logoW, logoH, undefined, 'FAST');
+              } catch (imgErr) {}
+            }
 
-          const isCashIn = t.type === 'Cash In';
-          const sign = isCashIn ? '+' : '-';
-          if (isCashIn) {
-            doc.setTextColor(5, 150, 105);
+            const headerBottomY = Math.max(afterTitleY + headlineLines.length * 12, y + logoH - 2) + 8;
+            y = headerBottomY;
+
+            doc.setDrawColor(15, 23, 42);
+            doc.setLineWidth(1.5);
+            doc.line(margin, y, pageWidth - margin, y);
+
+            y += 16;
+            doc.setFontSize(9.5);
+            doc.setTextColor(30, 41, 59);
+            doc.setFont('helvetica', 'bold');
+            doc.text('Statement ID: ', margin, y);
+            doc.setFont('helvetica', 'normal');
+            doc.text(safeText(st.statement_id), margin + 68, y);
+
+            doc.setFont('helvetica', 'bold');
+            doc.text('Status: ', pageWidth - margin - 120, y);
+            if (st.status === 'Open') {
+              doc.setTextColor(37, 99, 235);
+            } else {
+              doc.setTextColor(225, 29, 72);
+            }
+            doc.text(safeText(st.status || ''), pageWidth - margin - 82, y);
+
+            y += 13;
+            doc.setTextColor(30, 41, 59);
+            doc.setFont('helvetica', 'bold');
+            doc.text('Period: ', margin, y);
+            doc.setFont('helvetica', 'normal');
+            doc.text(`${safeText(st.from_date)} to ${safeText(st.to_date || 'Present')}`, margin + 40, y);
+
+            doc.setFont('helvetica', 'bold');
+            doc.text('Updated: ', pageWidth - margin - 150, y);
+            doc.setFont('helvetica', 'normal');
+            doc.text(safeText(appData.last_updated || ''), pageWidth - margin - 102, y);
+
+            y += 14;
+            const boxW = contentWidth / 4;
+            const boxH = 34;
+            const summaryCards = [
+              { label: 'Opening Balance', val: `AED ${money(st.opening_balance)}`, bg: [248, 250, 252], fg: [15, 23, 42] },
+              { label: 'Total Cash In', val: `AED ${money(st.total_cash_in)}`, bg: [248, 250, 252], fg: [5, 150, 105] },
+              { label: 'Total Expense', val: `AED ${money(st.total_cash_out)}`, bg: [248, 250, 252], fg: [225, 29, 72] },
+              { label: 'Closing Balance', val: `AED ${money(st.closing_balance)}`, bg: [239, 246, 255], fg: [29, 78, 216] }
+            ];
+
+            summaryCards.forEach((c, idx) => {
+              const bx = margin + idx * boxW;
+              doc.setFillColor(c.bg[0], c.bg[1], c.bg[2]);
+              doc.setDrawColor(203, 213, 225);
+              doc.setLineWidth(0.6);
+              doc.rect(bx, y, boxW, boxH, 'FD');
+
+              doc.setFont('helvetica', 'normal');
+              doc.setFontSize(8);
+              doc.setTextColor(100, 116, 139);
+              doc.text(c.label, bx + 6, y + 12);
+
+              doc.setFont('helvetica', 'bold');
+              doc.setFontSize(9.5);
+              doc.setTextColor(c.fg[0], c.fg[1], c.fg[2]);
+              doc.text(c.val, bx + 6, y + 26);
+            });
+
+            y += boxH + 14;
           } else {
-            doc.setTextColor(225, 29, 72);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(9.5);
+            doc.setTextColor(100, 116, 139);
+            doc.text(`${safeText(appData.shop.shop_name)} — ${safeText(st.statement_id)}`, margin, y);
+            doc.text(`Page ${doc.getNumberOfPages()}`, pageWidth - margin, y, { align: 'right' });
+            y += 10;
           }
+
+          const headerH = 22;
+          doc.setFillColor(15, 23, 42);
+          doc.rect(margin, y, contentWidth, headerH, 'F');
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(9);
-          doc.text(`${sign} ${money(t.amount)}`, pageWidth - margin - 6, y + 13, { align: 'right' });
+          doc.setTextColor(255, 255, 255);
+          doc.text('Date', margin + 6, y + 14);
+          doc.text('Details', margin + 78, y + 14);
+          doc.text('Type', margin + contentWidth - 135, y + 14);
+          doc.text('Amount (AED)', pageWidth - margin - 6, y + 14, { align: 'right' });
+          y += headerH;
+        };
 
-          y += rowH;
+        drawHeader(true);
+
+        const txs = Array.isArray(st.transactions) ? st.transactions : [];
+        if (txs.length === 0) {
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(10);
+          doc.setTextColor(148, 163, 184);
+          doc.text('No transactions found.', pageWidth / 2, y + 24, { align: 'center' });
+        } else {
+          const detailsMaxW = contentWidth - 78 - 145;
+
+          txs.forEach((t) => {
+            const catLine = safeText(t.category);
+            const descLines = t.description ? doc.splitTextToSize(safeText(t.description), detailsMaxW) : [];
+            const catLines = catLine ? doc.splitTextToSize(catLine, detailsMaxW) : [];
+            const totalTextLines = Math.max(1, catLines.length + descLines.length);
+            const rowH = Math.max(22, totalTextLines * 11 + 8);
+
+            if (y + rowH > pageHeight - 28) {
+              doc.addPage();
+              drawHeader(false);
+            }
+
+            doc.setDrawColor(226, 232, 240);
+            doc.setLineWidth(0.5);
+            doc.line(margin, y + rowH, pageWidth - margin, y + rowH);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8.5);
+            doc.setTextColor(30, 41, 59);
+            doc.text(safeText(t.date), margin + 6, y + 13);
+
+            let ty = y + 13;
+            if (catLines.length > 0) {
+              doc.setFont('helvetica', 'bold');
+              doc.setFontSize(9);
+              doc.setTextColor(15, 23, 42);
+              doc.text(catLines, margin + 78, ty);
+              ty += catLines.length * 11;
+            }
+            if (descLines.length > 0) {
+              doc.setFont('helvetica', 'normal');
+              doc.setFontSize(8);
+              doc.setTextColor(71, 85, 105);
+              doc.text(descLines, margin + 78, ty);
+            }
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8.5);
+            doc.setTextColor(51, 65, 85);
+            doc.text(safeText(t.type), margin + contentWidth - 135, y + 13);
+
+            const isCashIn = t.type === 'Cash In';
+            const sign = isCashIn ? '+' : '-';
+            if (isCashIn) {
+              doc.setTextColor(5, 150, 105);
+            } else {
+              doc.setTextColor(225, 29, 72);
+            }
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(9);
+            doc.text(`${sign} ${money(t.amount)}`, pageWidth - margin - 6, y + 13, { align: 'right' });
+
+            y += rowH;
+          });
+        }
+
+        const totalPages = doc.getNumberOfPages();
+        for (let p = 1; p <= totalPages; p++) {
+          doc.setPage(p);
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8);
+          doc.setTextColor(148, 163, 184);
+          doc.text(`Page ${p} of ${totalPages}`, pageWidth - margin, pageHeight - 12, { align: 'right' });
+        }
+
+        const safeShop = String(appData.shop.shop_name || 'Statement').replace(/[^a-zA-Z0-9_-]/g, '_');
+        const safeStmt = String(st.statement_id || 'Report').replace(/[^a-zA-Z0-9_-]/g, '_');
+        doc.save(`${safeShop}_${safeStmt}.pdf`);
+      } catch (err) {
+        console.error(err);
+        alert("Unable to generate PDF.");
+      } finally {
+        buttons.forEach((btn, idx) => {
+          btn.disabled = false;
+          btn.innerHTML = originalButtons[idx];
         });
       }
-
-      const totalPages = doc.getNumberOfPages();
-      for (let p = 1; p <= totalPages; p++) {
-        doc.setPage(p);
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(8);
-        doc.setTextColor(148, 163, 184);
-        doc.text(`Page ${p} of ${totalPages}`, pageWidth - margin, pageHeight - 12, { align: 'right' });
-      }
-
-      const safeShop = String(appData.shop.shop_name || 'Statement').replace(/[^a-zA-Z0-9_-]/g, '_');
-      const safeStmt = String(st.statement_id || 'Report').replace(/[^a-zA-Z0-9_-]/g, '_');
-      doc.save(`${safeShop}_${safeStmt}.pdf`);
     }
+
 
     init();
   </script>
