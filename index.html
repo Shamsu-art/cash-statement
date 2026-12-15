@@ -339,18 +339,18 @@
       return { label: "Other Statements", sortKey: 0 };
     }
 
-    function renderOldStatementsGrouped(oldStmts, autoExpand = false) {
+    function renderOldStatementsGrouped(stmtsList, indexOffset = 1) {
       const oldContainer = document.getElementById('oldStatementsList');
-      document.getElementById('oldCount').innerText = oldStmts.length;
+      document.getElementById('oldCount').innerText = stmtsList.length;
 
-      if (!oldStmts || oldStmts.length === 0) {
-        oldContainer.innerHTML = `<div class="bg-white p-5 rounded-2xl border border-slate-200 text-center text-xs text-slate-400 font-medium">No closed statements in history yet.</div>`;
+      if (!stmtsList || stmtsList.length === 0) {
+        oldContainer.innerHTML = `<div class="bg-white p-5 rounded-2xl border border-slate-200 text-center text-xs text-slate-400 font-medium">No statements found in history.</div>`;
         return;
       }
 
       const groupsMap = new Map();
-      oldStmts.forEach((st, idx) => {
-        const origIndex = idx;
+      stmtsList.forEach((st, idx) => {
+        const origIndex = idx + indexOffset;
         const grp = getStatementMonthGroup(st);
         if (!groupsMap.has(grp.label)) {
           groupsMap.set(grp.label, {
@@ -363,12 +363,6 @@
       });
 
       const sortedGroups = Array.from(groupsMap.values()).sort((a, b) => b.sortKey - a.sortKey);
-
-      if (autoExpand && sortedGroups.length > 0 && !openMonthKey) {
-        openMonthKey = 'month_grp_0';
-        oldContainer.classList.remove('hidden');
-        document.getElementById('oldChevron').classList.add('rotate-180');
-      }
 
       oldContainer.innerHTML = sortedGroups.map((grp, gIdx) => {
         const safeId = `month_grp_${gIdx}`;
@@ -544,8 +538,13 @@
         liveDot.className = "w-1.5 h-1.5 bg-amber-500 rounded-full mr-1";
         liveText.innerText = "INACTIVE";
 
+        // Statement History തുറന്ന് (open) കാണിക്കുന്നു, പക്ഷേ മാസങ്ങൾ (months) എല്ലാം അടച്ചുവെക്കുന്നു (collapsed)
+        openMonthKey = null;
+        document.getElementById('oldStatementsList').classList.remove('hidden');
+        document.getElementById('oldChevron').classList.add('rotate-180');
+
         const allStmts = Array.isArray(appData.statements) ? appData.statements : [];
-        renderOldStatementsGrouped(allStmts, true);
+        renderOldStatementsGrouped(allStmts, 0);
         return;
       }
 
@@ -588,7 +587,7 @@
 
       document.getElementById('currStmtPeriod').innerHTML = formatPeriodHTML(activeStmt.from_date || "", activeStmt.to_date || "");
       renderTransactions(activeStmt.transactions || [], 'txList', currentFilter);
-      renderOldStatementsGrouped(oldStmts, false);
+      renderOldStatementsGrouped(oldStmts, 1);
     }
 
     function renderTransactions(txs, containerId, activeFilterType = 'All') {
