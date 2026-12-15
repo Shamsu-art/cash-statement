@@ -79,9 +79,6 @@
               <i id="summaryChevron" class="fa-solid fa-chevron-down text-slate-200 transition-transform duration-200"></i>
             </div>
           </div>
-          <p id="balanceHintText" class="text-[11px] text-slate-400 mt-2 flex items-center">
-            <i id="balanceInfoIcon" class="fa-solid fa-circle-info mr-1.5 text-blue-400"></i> Tap card to view breakdown
-          </p>
           <div id="summaryDetails" class="hidden mt-4 pt-3.5 border-t border-white/10 grid grid-cols-3 gap-2 text-center">
             <div class="bg-white/5 rounded-xl p-2 border border-white/5">
               <p id="sumOpenLabel" class="text-[10px] text-slate-400 uppercase tracking-wider">Opening</p>
@@ -129,7 +126,7 @@
         </div>
 
         <!-- Month-wise Statement History Accordion -->
-        <button onclick="toggleOldStatements()" class="w-full bg-gradient-to-r from-slate-100 via-white to-slate-100/80 hover:from-slate-200/60 hover:to-slate-100 text-slate-800 font-bold text-xs sm:text-sm py-3.5 px-4 rounded-2xl shadow-xs border border-slate-200/90 flex justify-between items-center transition cursor-pointer">
+        <button id="historyAccordionBtn" onclick="toggleOldStatements()" class="w-full bg-gradient-to-r from-slate-100 via-white to-slate-100/80 hover:from-slate-200/60 hover:to-slate-100 text-slate-800 font-bold text-xs sm:text-sm py-3.5 px-4 rounded-2xl shadow-xs border border-slate-200/90 flex justify-between items-center transition cursor-pointer">
           <span class="flex items-center">
             <span class="w-7 h-7 rounded-lg bg-slate-800 text-white flex items-center justify-center mr-2.5 shadow-2xs">
               <i class="fa-solid fa-clock-rotate-left text-xs"></i>
@@ -342,7 +339,7 @@
       return { label: "Other Statements", sortKey: 0 };
     }
 
-    function renderOldStatementsGrouped(oldStmts) {
+    function renderOldStatementsGrouped(oldStmts, autoExpand = false) {
       const oldContainer = document.getElementById('oldStatementsList');
       document.getElementById('oldCount').innerText = oldStmts.length;
 
@@ -353,7 +350,7 @@
 
       const groupsMap = new Map();
       oldStmts.forEach((st, idx) => {
-        const origIndex = idx + 1;
+        const origIndex = idx;
         const grp = getStatementMonthGroup(st);
         if (!groupsMap.has(grp.label)) {
           groupsMap.set(grp.label, {
@@ -366,6 +363,12 @@
       });
 
       const sortedGroups = Array.from(groupsMap.values()).sort((a, b) => b.sortKey - a.sortKey);
+
+      if (autoExpand && sortedGroups.length > 0 && !openMonthKey) {
+        openMonthKey = 'month_grp_0';
+        oldContainer.classList.remove('hidden');
+        document.getElementById('oldChevron').classList.add('rotate-180');
+      }
 
       oldContainer.innerHTML = sortedGroups.map((grp, gIdx) => {
         const safeId = `month_grp_${gIdx}`;
@@ -429,7 +432,7 @@
     function renderClosedShopNotice(shop) {
       const shopName = String(shop?.shop_name || "this account").trim();
       const cleanPhone = String(WHATSAPP_NUMBER || "").replace(/[^\d]/g, "");
-      const waMessage = `Hello, I would like to request access to the statement history for ${shopName}. Please open the statement history for review.`;
+      const waMessage = `Hello, I would like to request access to the statement history for *${shopName}*. Please open the statement history for review.`;
       const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(waMessage)}`;
 
       const noticeEl = document.getElementById('closedShopNotice');
@@ -453,22 +456,12 @@
               There is currently no active statement available for <span class="font-bold text-slate-800">${shopName}</span>. To view previous records, please contact us on WhatsApp to request that the statement history be opened.
             </p>
 
-            <div class="mt-5 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 max-w-md mx-auto text-left">
-              <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">WhatsApp Request Preview</p>
-              <p class="text-xs text-slate-700 mt-1 italic leading-relaxed">
-                "Hello, I would like to request access to the statement history for <span class="font-semibold not-italic">${shopName}</span>. Please open the statement history for review."
-              </p>
-            </div>
-
-            <div class="mt-6 flex flex-col items-center justify-center gap-2">
+            <div class="mt-6 flex items-center justify-center">
               <a href="${waUrl}" target="_blank" rel="noopener noreferrer"
                  class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs sm:text-sm font-bold px-5 py-3 rounded-xl shadow-sm transition">
                 <i class="fa-brands fa-whatsapp text-lg"></i>
                 <span>Request History on WhatsApp</span>
               </a>
-              <span class="text-[11px] font-medium text-slate-400">
-                Direct WhatsApp: +${cleanPhone}
-              </span>
             </div>
           </div>
         </div>
@@ -481,8 +474,6 @@
       const label = document.getElementById('balanceLabel');
       const chevBox = document.getElementById('balanceChevronBox');
       const chevIcon = document.getElementById('summaryChevron');
-      const hint = document.getElementById('balanceHintText');
-      const infoIcon = document.getElementById('balanceInfoIcon');
       const details = document.getElementById('summaryDetails');
       const subCards = details.querySelectorAll('div');
 
@@ -491,8 +482,6 @@
         label.className = "text-rose-200 text-[11px] font-semibold uppercase tracking-wider";
         chevBox.className = "bg-rose-500/20 hover:bg-rose-500/30 p-2.5 rounded-full transition";
         chevIcon.className = "fa-solid fa-chevron-down text-rose-100 transition-transform duration-200";
-        hint.className = "text-[11px] text-rose-200/90 mt-2 flex items-center font-medium";
-        infoIcon.className = "fa-solid fa-triangle-exclamation mr-1.5 text-rose-300";
         details.className = "hidden mt-4 pt-3.5 border-t border-rose-300/20 grid grid-cols-3 gap-2 text-center";
         subCards.forEach(sc => {
           sc.className = "bg-rose-950/50 rounded-xl p-2 border border-rose-400/20";
@@ -502,8 +491,6 @@
         label.className = "text-slate-300 text-[11px] font-semibold uppercase tracking-wider";
         chevBox.className = "bg-white/10 hover:bg-white/15 p-2.5 rounded-full transition";
         chevIcon.className = "fa-solid fa-chevron-down text-slate-200 transition-transform duration-200";
-        hint.className = "text-[11px] text-slate-400 mt-2 flex items-center";
-        infoIcon.className = "fa-solid fa-circle-info mr-1.5 text-blue-400";
         details.className = "hidden mt-4 pt-3.5 border-t border-white/10 grid grid-cols-3 gap-2 text-center";
         subCards.forEach(sc => {
           sc.className = "bg-white/5 rounded-xl p-2 border border-white/5";
@@ -531,6 +518,8 @@
       const shopStatus = String(appData.shop.status || "").trim();
       const closedNoticeEl = document.getElementById('closedShopNotice');
       const activeContentEl = document.getElementById('activeShopContent');
+      const balanceCardEl = document.getElementById('balanceCard');
+      const currentStmtBoxEl = document.getElementById('currentStatementBox');
       const liveBadge = document.getElementById('liveStatusBadge');
       const liveDot = document.getElementById('liveStatusDot');
       const liveText = document.getElementById('liveStatusText');
@@ -547,6 +536,21 @@
       closedNoticeEl.classList.add('hidden');
       closedNoticeEl.innerHTML = "";
       activeContentEl.classList.remove('hidden');
+
+      if (shopStatus.toLowerCase() === "inactive") {
+        balanceCardEl.classList.add('hidden');
+        currentStmtBoxEl.classList.add('hidden');
+        liveBadge.className = "inline-flex items-center bg-amber-50 text-amber-700 border border-amber-200/80 text-[10px] font-bold px-2 py-0.5 rounded-full";
+        liveDot.className = "w-1.5 h-1.5 bg-amber-500 rounded-full mr-1";
+        liveText.innerText = "INACTIVE";
+
+        const allStmts = Array.isArray(appData.statements) ? appData.statements : [];
+        renderOldStatementsGrouped(allStmts, true);
+        return;
+      }
+
+      balanceCardEl.classList.remove('hidden');
+      currentStmtBoxEl.classList.remove('hidden');
       liveBadge.className = "inline-flex items-center bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[10px] font-bold px-2 py-0.5 rounded-full";
       liveDot.className = "w-1.5 h-1.5 bg-emerald-500 rounded-full mr-1 animate-pulse";
       liveText.innerText = "LIVE";
@@ -584,7 +588,7 @@
 
       document.getElementById('currStmtPeriod').innerHTML = formatPeriodHTML(activeStmt.from_date || "", activeStmt.to_date || "");
       renderTransactions(activeStmt.transactions || [], 'txList', currentFilter);
-      renderOldStatementsGrouped(oldStmts);
+      renderOldStatementsGrouped(oldStmts, false);
     }
 
     function renderTransactions(txs, containerId, activeFilterType = 'All') {
@@ -885,7 +889,6 @@
             doc.setLineWidth(1.5);
             doc.line(margin, y, pageWidth - margin, y);
 
-            // Status: and Generated: aligned cleanly with identical ":" position
             const rightColX = pageWidth - margin - 172;
             const colonX = rightColX + 54;
             const valX = colonX + 6;
