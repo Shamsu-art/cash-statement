@@ -55,8 +55,8 @@
           </div>
         </div>
         <div class="text-right shrink-0 ml-2">
-          <span class="inline-flex items-center bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[10px] font-bold px-2 py-0.5 rounded-full">
-            <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full mr-1 animate-pulse"></span>LIVE
+          <span id="liveStatusBadge" class="inline-flex items-center bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[10px] font-bold px-2 py-0.5 rounded-full">
+            <span id="liveStatusDot" class="w-1.5 h-1.5 bg-emerald-500 rounded-full mr-1 animate-pulse"></span><span id="liveStatusText">LIVE</span>
           </span>
           <p id="lastUpdated" class="text-[10px] text-slate-400 mt-1 font-medium"></p>
         </div>
@@ -64,77 +64,83 @@
     </header>
 
     <main class="max-w-2xl mx-auto px-3.5 sm:px-4 pt-4 sm:pt-5">
-      <div onclick="toggleSummary()" class="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white rounded-2xl shadow-md p-4 sm:p-5 mb-4 sm:mb-5 cursor-pointer transition-all duration-200 hover:shadow-lg border border-slate-800">
-        <div class="flex justify-between items-center">
-          <div>
-            <p id="balanceLabel" class="text-slate-300 text-[11px] font-semibold uppercase tracking-wider">Available Balance in Hand</p>
-            <h2 class="text-2xl sm:text-3xl font-extrabold mt-1 tracking-tight">AED <span id="availBalance">0.00</span></h2>
-          </div>
-          <div class="bg-white/10 hover:bg-white/15 p-2.5 rounded-full transition">
-            <i id="summaryChevron" class="fa-solid fa-chevron-down text-slate-200 transition-transform duration-200"></i>
-          </div>
-        </div>
-        <p class="text-[11px] text-slate-400 mt-2 flex items-center">
-          <i class="fa-solid fa-circle-info mr-1.5 text-blue-400"></i> Tap card to view breakdown
-        </p>
-        <div id="summaryDetails" class="hidden mt-4 pt-3.5 border-t border-white/10 grid grid-cols-3 gap-2 text-center">
-          <div class="bg-white/5 rounded-xl p-2 border border-white/5">
-            <p class="text-[10px] text-slate-400 uppercase tracking-wider">Opening</p>
-            <p class="text-xs sm:text-sm font-bold mt-1 text-white">AED <span id="sumOpening">0.00</span></p>
-          </div>
-          <div class="bg-white/5 rounded-xl p-2 border border-white/5">
-            <p class="text-[10px] text-slate-400 uppercase tracking-wider">Cash In</p>
-            <p class="text-xs sm:text-sm font-bold text-emerald-400 mt-1">+ <span id="sumCashIn">0.00</span></p>
-          </div>
-          <div class="bg-white/5 rounded-xl p-2 border border-white/5">
-            <p class="text-[10px] text-slate-400 uppercase tracking-wider">Expense</p>
-            <p class="text-xs sm:text-sm font-bold text-rose-400 mt-1">- <span id="sumExpense">0.00</span></p>
-          </div>
-        </div>
-      </div>
+      <!-- Closed Shop Notice (Shown when Shop Status === 'Closed') -->
+      <div id="closedShopNotice" class="hidden"></div>
 
-      <div id="currentStatementBox" class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden mb-5">
-        <div class="p-3.5 sm:p-4 border-b border-slate-200/80 bg-gradient-to-r from-slate-100 via-slate-50 to-blue-50/50">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center space-x-2 min-w-0">
-              <div class="w-1 h-4 bg-blue-600 rounded-full shrink-0"></div>
-              <span id="currStmtId" class="font-bold text-xs sm:text-sm text-slate-900 tracking-tight truncate"></span>
-              <span id="currStmtBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-md shrink-0"></span>
+      <!-- Active / Inactive Content Wrapper -->
+      <div id="activeShopContent">
+        <div id="balanceCard" onclick="toggleSummary()" class="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white rounded-2xl shadow-md p-4 sm:p-5 mb-4 sm:mb-5 cursor-pointer transition-all duration-200 hover:shadow-lg border border-slate-800">
+          <div class="flex justify-between items-center">
+            <div>
+              <p id="balanceLabel" class="text-slate-300 text-[11px] font-semibold uppercase tracking-wider">Available Balance in Hand</p>
+              <h2 class="text-2xl sm:text-3xl font-extrabold mt-1 tracking-tight">AED <span id="availBalance">0.00</span></h2>
             </div>
-            <button onclick="downloadPDF('current')" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 hover:border-slate-400 text-xs font-bold px-2.5 py-1.5 rounded-lg shadow-2xs flex items-center space-x-1.5 transition cursor-pointer shrink-0">
-              <i class="fa-solid fa-download text-blue-600 text-xs"></i>
-              <span>Download</span>
-            </button>
+            <div id="balanceChevronBox" class="bg-white/10 hover:bg-white/15 p-2.5 rounded-full transition">
+              <i id="summaryChevron" class="fa-solid fa-chevron-down text-slate-200 transition-transform duration-200"></i>
+            </div>
           </div>
-          <div class="mt-2.5 pt-2.5 border-t border-slate-200/70 flex items-center justify-between text-xs">
-            <span class="text-slate-500 font-medium text-[11px] flex items-center">
-              <i class="fa-regular fa-calendar mr-1.5"></i>Period
+          <p id="balanceHintText" class="text-[11px] text-slate-400 mt-2 flex items-center">
+            <i id="balanceInfoIcon" class="fa-solid fa-circle-info mr-1.5 text-blue-400"></i> Tap card to view breakdown
+          </p>
+          <div id="summaryDetails" class="hidden mt-4 pt-3.5 border-t border-white/10 grid grid-cols-3 gap-2 text-center">
+            <div class="bg-white/5 rounded-xl p-2 border border-white/5">
+              <p id="sumOpenLabel" class="text-[10px] text-slate-400 uppercase tracking-wider">Opening</p>
+              <p class="text-xs sm:text-sm font-bold mt-1 text-white">AED <span id="sumOpening">0.00</span></p>
+            </div>
+            <div class="bg-white/5 rounded-xl p-2 border border-white/5">
+              <p id="sumInLabel" class="text-[10px] text-slate-400 uppercase tracking-wider">Cash In</p>
+              <p class="text-xs sm:text-sm font-bold text-emerald-400 mt-1">+ <span id="sumCashIn">0.00</span></p>
+            </div>
+            <div class="bg-white/5 rounded-xl p-2 border border-white/5">
+              <p id="sumExpLabel" class="text-[10px] text-slate-400 uppercase tracking-wider">Expense</p>
+              <p class="text-xs sm:text-sm font-bold text-rose-400 mt-1">- <span id="sumExpense">0.00</span></p>
+            </div>
+          </div>
+        </div>
+
+        <div id="currentStatementBox" class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden mb-5">
+          <div class="p-3.5 sm:p-4 border-b border-slate-200/80 bg-gradient-to-r from-slate-100 via-slate-50 to-blue-50/50">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center space-x-2 min-w-0">
+                <div class="w-1 h-4 bg-blue-600 rounded-full shrink-0"></div>
+                <span id="currStmtId" class="font-bold text-xs sm:text-sm text-slate-900 tracking-tight truncate"></span>
+                <span id="currStmtBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-md shrink-0"></span>
+              </div>
+              <button onclick="downloadPDF('current')" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 hover:border-slate-400 text-xs font-bold px-2.5 py-1.5 rounded-lg shadow-2xs flex items-center space-x-1.5 transition cursor-pointer shrink-0">
+                <i class="fa-solid fa-download text-blue-600 text-xs"></i>
+                <span>Download</span>
+              </button>
+            </div>
+            <div class="mt-2.5 pt-2.5 border-t border-slate-200/70 flex items-center justify-between text-xs">
+              <span class="text-slate-500 font-medium text-[11px] flex items-center">
+                <i class="fa-regular fa-calendar mr-1.5"></i>Period
+              </span>
+              <div id="currStmtPeriod" class="font-semibold text-slate-700 flex items-center gap-1.5 text-[11px] sm:text-xs"></div>
+            </div>
+          </div>
+
+          <div class="flex border-b border-slate-100 px-4 pt-2.5 space-x-6 text-xs font-bold bg-white">
+            <button onclick="filterTx('All', 'current')" id="tabAll_current" class="pb-2.5 border-b-2 border-blue-600 text-blue-600 transition">All</button>
+            <button onclick="filterTx('Cash In', 'current')" id="tabIn_current" class="pb-2.5 border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition">Cash In</button>
+            <button onclick="filterTx('Cash Out', 'current')" id="tabOut_current" class="pb-2.5 border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition">Cash Out</button>
+          </div>
+
+          <div id="txList" class="divide-y divide-slate-100"></div>
+        </div>
+
+        <!-- Month-wise Statement History Accordion -->
+        <button onclick="toggleOldStatements()" class="w-full bg-gradient-to-r from-slate-100 via-white to-slate-100/80 hover:from-slate-200/60 hover:to-slate-100 text-slate-800 font-bold text-xs sm:text-sm py-3.5 px-4 rounded-2xl shadow-xs border border-slate-200/90 flex justify-between items-center transition cursor-pointer">
+          <span class="flex items-center">
+            <span class="w-7 h-7 rounded-lg bg-slate-800 text-white flex items-center justify-center mr-2.5 shadow-2xs">
+              <i class="fa-solid fa-clock-rotate-left text-xs"></i>
             </span>
-            <div id="currStmtPeriod" class="font-semibold text-slate-700 flex items-center gap-1.5 text-[11px] sm:text-xs"></div>
-          </div>
-        </div>
-
-        <div class="flex border-b border-slate-100 px-4 pt-2.5 space-x-6 text-xs font-bold bg-white">
-          <button onclick="filterTx('All', 'current')" id="tabAll_current" class="pb-2.5 border-b-2 border-blue-600 text-blue-600 transition">All</button>
-          <button onclick="filterTx('Cash In', 'current')" id="tabIn_current" class="pb-2.5 border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition">Cash In</button>
-          <button onclick="filterTx('Cash Out', 'current')" id="tabOut_current" class="pb-2.5 border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition">Cash Out</button>
-        </div>
-
-        <div id="txList" class="divide-y divide-slate-100"></div>
-      </div>
-
-      <!-- Month-wise Statement History Accordion -->
-      <button onclick="toggleOldStatements()" class="w-full bg-gradient-to-r from-slate-100 via-white to-slate-100/80 hover:from-slate-200/60 hover:to-slate-100 text-slate-800 font-bold text-xs sm:text-sm py-3.5 px-4 rounded-2xl shadow-xs border border-slate-200/90 flex justify-between items-center transition cursor-pointer">
-        <span class="flex items-center">
-          <span class="w-7 h-7 rounded-lg bg-slate-800 text-white flex items-center justify-center mr-2.5 shadow-2xs">
-            <i class="fa-solid fa-clock-rotate-left text-xs"></i>
+            <span>Statement History (<span id="oldCount">0</span>)</span>
           </span>
-          <span>Statement History (<span id="oldCount">0</span>)</span>
-        </span>
-        <i id="oldChevron" class="fa-solid fa-chevron-down text-slate-500 transition-transform duration-200"></i>
-      </button>
+          <i id="oldChevron" class="fa-solid fa-chevron-down text-slate-500 transition-transform duration-200"></i>
+        </button>
 
-      <div id="oldStatementsList" class="hidden mt-3 space-y-2.5"></div>
+        <div id="oldStatementsList" class="hidden mt-3 space-y-2.5"></div>
+      </div>
     </main>
   </div>
 
@@ -211,6 +217,7 @@
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbwJ-bQ_QL2ve9jAZf1iyl_OL_A5A0LIt8lwMnEYIVhWaC8UqhlF7EumOfSBb2_RqAU/exec";
     const PDF_LOGO_URL = "https://lh3.googleusercontent.com/d/1qZAo7pP-nYkyhB2HQUBBnC0ff30jc9mt";
+    const WHATSAPP_NUMBER = "971545429409";
 
     let appData = null;
     let activeStmt = null;
@@ -419,6 +426,91 @@
       }
     }
 
+    function renderClosedShopNotice(shop) {
+      const shopName = String(shop?.shop_name || "this account").trim();
+      const cleanPhone = String(WHATSAPP_NUMBER || "").replace(/[^\d]/g, "");
+      const waMessage = `Hello, I would like to request access to the statement history for ${shopName}. Please open the statement history for review.`;
+      const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(waMessage)}`;
+
+      const noticeEl = document.getElementById('closedShopNotice');
+      noticeEl.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+          <div class="h-1.5 w-full bg-gradient-to-r from-rose-500 via-amber-500 to-rose-500"></div>
+          <div class="p-6 sm:p-8 text-center">
+            <div class="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center mx-auto mb-4 shadow-2xs">
+              <i class="fa-solid fa-file-circle-xmark text-2xl"></i>
+            </div>
+
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200/80 mb-2">
+              Account Closed
+            </span>
+
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">
+              No Active Statement Available
+            </h2>
+
+            <p class="text-xs sm:text-sm text-slate-600 mt-2 max-w-md mx-auto leading-relaxed">
+              There is currently no active statement available for <span class="font-bold text-slate-800">${shopName}</span>. To view previous records, please contact us on WhatsApp to request that the statement history be opened.
+            </p>
+
+            <div class="mt-5 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 max-w-md mx-auto text-left">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">WhatsApp Request Preview</p>
+              <p class="text-xs text-slate-700 mt-1 italic leading-relaxed">
+                "Hello, I would like to request access to the statement history for <span class="font-semibold not-italic">${shopName}</span>. Please open the statement history for review."
+              </p>
+            </div>
+
+            <div class="mt-6 flex flex-col items-center justify-center gap-2">
+              <a href="${waUrl}" target="_blank" rel="noopener noreferrer"
+                 class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs sm:text-sm font-bold px-5 py-3 rounded-xl shadow-sm transition">
+                <i class="fa-brands fa-whatsapp text-lg"></i>
+                <span>Request History on WhatsApp</span>
+              </a>
+              <span class="text-[11px] font-medium text-slate-400">
+                Direct WhatsApp: +${cleanPhone}
+              </span>
+            </div>
+          </div>
+        </div>
+      `;
+      noticeEl.classList.remove('hidden');
+    }
+
+    function applyBalanceCardTheme(closeBal) {
+      const card = document.getElementById('balanceCard');
+      const label = document.getElementById('balanceLabel');
+      const chevBox = document.getElementById('balanceChevronBox');
+      const chevIcon = document.getElementById('summaryChevron');
+      const hint = document.getElementById('balanceHintText');
+      const infoIcon = document.getElementById('balanceInfoIcon');
+      const details = document.getElementById('summaryDetails');
+      const subCards = details.querySelectorAll('div');
+
+      if (closeBal < 0) {
+        card.className = "bg-gradient-to-br from-rose-950 via-rose-900 to-red-950 text-white rounded-2xl shadow-md p-4 sm:p-5 mb-4 sm:mb-5 cursor-pointer transition-all duration-200 hover:shadow-lg border border-rose-700/80";
+        label.className = "text-rose-200 text-[11px] font-semibold uppercase tracking-wider";
+        chevBox.className = "bg-rose-500/20 hover:bg-rose-500/30 p-2.5 rounded-full transition";
+        chevIcon.className = "fa-solid fa-chevron-down text-rose-100 transition-transform duration-200";
+        hint.className = "text-[11px] text-rose-200/90 mt-2 flex items-center font-medium";
+        infoIcon.className = "fa-solid fa-triangle-exclamation mr-1.5 text-rose-300";
+        details.className = "hidden mt-4 pt-3.5 border-t border-rose-300/20 grid grid-cols-3 gap-2 text-center";
+        subCards.forEach(sc => {
+          sc.className = "bg-rose-950/50 rounded-xl p-2 border border-rose-400/20";
+        });
+      } else {
+        card.className = "bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white rounded-2xl shadow-md p-4 sm:p-5 mb-4 sm:mb-5 cursor-pointer transition-all duration-200 hover:shadow-lg border border-slate-800";
+        label.className = "text-slate-300 text-[11px] font-semibold uppercase tracking-wider";
+        chevBox.className = "bg-white/10 hover:bg-white/15 p-2.5 rounded-full transition";
+        chevIcon.className = "fa-solid fa-chevron-down text-slate-200 transition-transform duration-200";
+        hint.className = "text-[11px] text-slate-400 mt-2 flex items-center";
+        infoIcon.className = "fa-solid fa-circle-info mr-1.5 text-blue-400";
+        details.className = "hidden mt-4 pt-3.5 border-t border-white/10 grid grid-cols-3 gap-2 text-center";
+        subCards.forEach(sc => {
+          sc.className = "bg-white/5 rounded-xl p-2 border border-white/5";
+        });
+      }
+    }
+
     function renderApp() {
       document.getElementById('loader').classList.add('hidden');
       document.getElementById('errorBox').classList.add('hidden');
@@ -435,6 +527,29 @@
       } else {
         document.getElementById('shopLogo').classList.add('hidden');
       }
+
+      const shopStatus = String(appData.shop.status || "").trim();
+      const closedNoticeEl = document.getElementById('closedShopNotice');
+      const activeContentEl = document.getElementById('activeShopContent');
+      const liveBadge = document.getElementById('liveStatusBadge');
+      const liveDot = document.getElementById('liveStatusDot');
+      const liveText = document.getElementById('liveStatusText');
+
+      if (shopStatus.toLowerCase() === "closed") {
+        activeContentEl.classList.add('hidden');
+        liveBadge.className = "inline-flex items-center bg-rose-50 text-rose-700 border border-rose-200/80 text-[10px] font-bold px-2 py-0.5 rounded-full";
+        liveDot.className = "w-1.5 h-1.5 bg-rose-500 rounded-full mr-1";
+        liveText.innerText = "CLOSED";
+        renderClosedShopNotice(appData.shop);
+        return;
+      }
+
+      closedNoticeEl.classList.add('hidden');
+      closedNoticeEl.innerHTML = "";
+      activeContentEl.classList.remove('hidden');
+      liveBadge.className = "inline-flex items-center bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[10px] font-bold px-2 py-0.5 rounded-full";
+      liveDot.className = "w-1.5 h-1.5 bg-emerald-500 rounded-full mr-1 animate-pulse";
+      liveText.innerText = "LIVE";
 
       if (!appData.statements || appData.statements.length === 0) {
         document.getElementById('currentStatementBox').innerHTML = `<p class="p-8 text-center text-xs font-medium text-slate-400">No statements recorded yet.</p>`;
@@ -459,6 +574,8 @@
       } else {
         document.getElementById('balanceLabel').innerText = "Available Balance in Hand";
       }
+
+      applyBalanceCardTheme(closeBal);
 
       document.getElementById('currStmtId').innerText = activeStmt.statement_id || "";
       const badge = document.getElementById('currStmtBadge');
@@ -617,7 +734,7 @@
       document.getElementById(id).classList.add('hidden');
     }
 
-                async function loadImageAsDataUrl(url, cornerRadius = 12) {
+    async function loadImageAsDataUrl(url, cornerRadius = 12) {
       if (!url) return null;
       try {
         const res = await fetch(url, { mode: 'cors' });
@@ -768,7 +885,7 @@
             doc.setLineWidth(1.5);
             doc.line(margin, y, pageWidth - margin, y);
 
-            // Status: and Updated: aligned cleanly with identical ":" position
+            // Status: and Generated: aligned cleanly with identical ":" position
             const rightColX = pageWidth - margin - 172;
             const colonX = rightColX + 54;
             const valX = colonX + 6;
