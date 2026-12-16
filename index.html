@@ -73,7 +73,16 @@
           <div class="flex justify-between items-center">
             <div>
               <p id="balanceLabel" class="text-slate-300 text-[11px] font-semibold uppercase tracking-wider">Available Balance in Hand</p>
-              <h2 class="text-2xl sm:text-3xl font-extrabold mt-1 tracking-tight">AED <span id="availBalance">0.00</span></h2>
+              <h2 class="text-2xl sm:text-3xl font-extrabold mt-1 tracking-tight flex items-center gap-2">
+                <span>AED</span>
+                <span id="availBalance" class="inline-flex items-center">
+                  <span id="balanceSpinner" class="inline-flex items-center gap-2">
+                    <i class="fa-solid fa-circle-notch fa-spin text-xl sm:text-2xl text-slate-300"></i>
+                    <span class="text-xs sm:text-sm font-semibold text-slate-300 tracking-normal">Syncing...</span>
+                  </span>
+                  <span id="balanceAmountText" class="hidden">0.00</span>
+                </span>
+              </h2>
             </div>
             <div id="balanceChevronBox" class="bg-white/10 hover:bg-white/15 p-2.5 rounded-full transition">
               <i id="summaryChevron" class="fa-solid fa-chevron-down text-slate-200 transition-transform duration-200"></i>
@@ -223,6 +232,7 @@
     let modalFilter = 'All';
     let currentReceiptInfo = { url: "", title: "", date: "", amount: "" };
     let openMonthKey = null;
+    let isBalanceSynced = false;
 
     const urlParams = new URLSearchParams(window.location.search);
     const shopId = urlParams.get('shop');
@@ -234,12 +244,27 @@
       }
     }, 10000);
 
+    function setBalanceSpinnerVisible(showSpinner) {
+      const spinnerEl = document.getElementById('balanceSpinner');
+      const amountEl = document.getElementById('balanceAmountText');
+      if (!spinnerEl || !amountEl) return;
+      if (showSpinner) {
+        spinnerEl.classList.remove('hidden');
+        amountEl.classList.add('hidden');
+      } else {
+        spinnerEl.classList.add('hidden');
+        amountEl.classList.remove('hidden');
+      }
+    }
+
     async function init() {
       if (!shopId || shopId.trim() === "") {
         clearTimeout(hardTimeout);
         showInvalidLink("Shop ID missing in URL (example: ?shop=al_rafa).");
         return;
       }
+
+      isBalanceSynced = false;
 
       const cached = localStorage.getItem(CACHE_KEY);
       if (cached) {
@@ -266,12 +291,17 @@
         }
 
         appData = data;
+        isBalanceSynced = true;
         localStorage.setItem(CACHE_KEY, JSON.stringify(data));
         renderApp();
       } catch (err) {
         clearTimeout(hardTimeout);
         if (!appData) {
           showInvalidLink("Unable to load data. Check your internet connection or try again.");
+        } else {
+          // Network error but cached data exists: show cached balance rather than staying stuck on spinner
+          isBalanceSynced = true;
+          renderApp();
         }
       }
     }
@@ -538,7 +568,6 @@
         liveDot.className = "w-1.5 h-1.5 bg-amber-500 rounded-full mr-1";
         liveText.innerText = "INACTIVE";
 
-        // Statement History തുറന്ന് (open) കാണിക്കുന്നു, പക്ഷേ മാസങ്ങൾ (months) എല്ലാം അടച്ചുവെക്കുന്നു (collapsed)
         openMonthKey = null;
         document.getElementById('oldStatementsList').classList.remove('hidden');
         document.getElementById('oldChevron').classList.add('rotate-180');
@@ -555,6 +584,8 @@
       liveText.innerText = "LIVE";
 
       if (!appData.statements || appData.statements.length === 0) {
+        setBalanceSpinnerVisible(false);
+        document.getElementById('balanceAmountText').innerText = "0.00";
         document.getElementById('currentStatementBox').innerHTML = `<p class="p-8 text-center text-xs font-medium text-slate-400">No statements recorded yet.</p>`;
         return;
       }
@@ -567,7 +598,13 @@
       const cashIn = Number(activeStmt.total_cash_in) || 0;
       const cashOut = Number(activeStmt.total_cash_out) || 0;
 
-      document.getElementById('availBalance').innerText = closeBal.toFixed(2);
+      if (isBalanceSynced) {
+        setBalanceSpinnerVisible(false);
+        document.getElementById('balanceAmountText').innerText = closeBal.toFixed(2);
+      } else {
+        setBalanceSpinnerVisible(true);
+      }
+
       document.getElementById('sumOpening').innerText = openBal.toFixed(2);
       document.getElementById('sumCashIn').innerText = cashIn.toFixed(2);
       document.getElementById('sumExpense').innerText = cashOut.toFixed(2);
