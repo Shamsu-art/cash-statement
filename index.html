@@ -1,258 +1,1240 @@
 <!DOCTYPE html>
-<html lang="ml">
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Friend Statement - AED & INR</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Account Statement — Transaction Portal</title>
+
+  <!-- WhatsApp / Social Media Link Preview (Open Graph) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Account Statement">
+  <meta property="og:title" content="Account Statement — Transaction Portal">
+  <meta property="og:description" content="View account balance, statement summary, and transaction history.">
+  <meta property="og:image" content="https://lh3.googleusercontent.com/d/1qZAo7pP-nYkyhB2HQUBBnC0ff30jc9mt">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://lh3.googleusercontent.com/d/1qZAo7pP-nYkyhB2HQUBBnC0ff30jc9mt">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
-    :root {
-      --bg: #f4f6f9;
-      --card: #ffffff;
-      --header-bg: #eef2f7;
-      --text: #1e293b;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --in-color: #15803d;
-      --out-color: #b91c1c;
-      --accent: #0f172a;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding: 16px;
-    }
-
-    .container {
-      max-width: 720px;
-      margin: 0 auto;
-    }
-
-    .sticky-header {
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      background: var(--header-bg);
-      padding: 14px 16px;
-      border-radius: 12px;
-      border-bottom: 2px solid var(--border);
-      margin-bottom: 16px;
-    }
-
-    .sticky-header h1 {
-      font-size: 1.15rem;
-      margin-bottom: 4px;
-    }
-
-    .sticky-header p {
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-
-    .filters {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
-      flex-wrap: wrap;
-    }
-
-    .filters button {
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--text);
-      padding: 8px 14px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .filters button.active {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent);
-    }
-
-    .currency-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 14px;
-      margin-bottom: 20px;
-    }
-
-    .currency-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-    }
-
-    .currency-card-header {
-      background: var(--header-bg);
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-weight: 700;
-      margin-bottom: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .summary-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.9rem;
-      padding: 5px 0;
-      border-bottom: 1px dashed var(--border);
-    }
-
-    .summary-row:last-child {
-      border-bottom: none;
-      font-weight: 700;
-      font-size: 1rem;
-      padding-top: 8px;
-    }
-
-    .cash-in { color: var(--in-color); font-weight: 600; }
-    .cash-out { color: var(--out-color); font-weight: 600; }
-
-    .tx-list {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
-    }
-
-    .tx-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 12px 14px;
-      border-bottom: 1px solid var(--border);
-      gap: 12px;
-    }
-
-    .tx-item:last-child { border-bottom: none; }
-
-    .tx-title { font-weight: 600; font-size: 0.95rem; }
-    .tx-meta { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
-    .tx-amount { text-align: right; white-space: nowrap; }
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+    .modal-bg { background-color: rgba(15, 23, 42, 0.7); backdrop-filter: blur(2px); }
+    .glass-header { background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(12px); }
   </style>
 </head>
-<body>
-  <div class="container">
-    <div class="sticky-header">
-      <h1>Friend Statement — Rahul</h1>
-      <p>AED &amp; INR ഇടപാടുകൾ കറൻസി തിരിച്ച് കാണിക്കുന്നു</p>
-    </div>
+<body class="text-slate-800 pb-14 antialiased">
+  <!-- Loading Screen -->
+  <div id="loader" class="fixed inset-0 bg-white flex flex-col items-center justify-center z-50">
+    <div class="animate-spin rounded-full h-10 w-10 border-[3px] border-slate-200 border-t-slate-900 mb-3"></div>
+    <p class="text-slate-500 text-xs font-semibold tracking-wide uppercase">Verifying Link...</p>
+  </div>
 
-    <div class="filters">
-      <button type="button" class="active" data-filter="ALL">All</button>
-      <button type="button" data-filter="Cash In">Cash In</button>
-      <button type="button" data-filter="Cash Out">Cash Out</button>
+  <!-- Strict Invalid Link Screen -->
+  <div id="errorBox" class="hidden min-h-screen flex items-center justify-center px-4">
+    <div class="max-w-sm w-full p-8 bg-white rounded-2xl shadow-lg border border-slate-200 text-center">
+      <div class="w-14 h-14 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4">
+        <i class="fa-solid fa-link-slash text-2xl"></i>
+      </div>
+      <h2 class="text-lg font-bold text-slate-900">Invalid Link</h2>
+      <p id="errorSubMsg" class="text-xs text-slate-500 mt-1.5">This link is invalid or no longer active.</p>
+      <button onclick="location.reload()" class="mt-4 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-4 py-2 rounded-lg transition">Retry</button>
     </div>
+  </div>
 
-    <div class="currency-grid" id="currencySummary"></div>
-    <div class="tx-list" id="txList"></div>
+  <!-- Main App Wrapper -->
+  <div id="app" class="hidden">
+    <header class="sticky top-0 z-40 glass-header border-b border-slate-200 shadow-2xs">
+      <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center space-x-3 min-w-0">
+          <img id="shopLogo" src="" alt="Logo" class="hidden w-10 h-10 sm:w-11 sm:h-11 rounded-xl object-cover ring-1 ring-slate-200 shadow-2xs shrink-0">
+          <div class="min-w-0">
+            <h1 id="shopName" class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight tracking-tight truncate"></h1>
+            <p id="shopHeadline" class="text-[11px] font-medium text-slate-500 mt-0.5 truncate"></p>
+          </div>
+        </div>
+        <div class="text-right shrink-0 ml-2">
+          <span id="liveStatusBadge" class="inline-flex items-center bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[10px] font-bold px-2 py-0.5 rounded-full">
+            <span id="liveStatusDot" class="w-1.5 h-1.5 bg-emerald-500 rounded-full mr-1 animate-pulse"></span><span id="liveStatusText">LIVE</span>
+          </span>
+          <p id="lastUpdated" class="text-[10px] text-slate-400 mt-1 font-medium"></p>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-2xl mx-auto px-3.5 sm:px-4 pt-4 sm:pt-5">
+      <!-- Closed Shop Notice (Shown when Shop Status === 'Closed') -->
+      <div id="closedShopNotice" class="hidden"></div>
+
+      <!-- Active / Inactive Content Wrapper -->
+      <div id="activeShopContent">
+        <!-- Dynamic Currency Toggle (Only visible when BOTH AED and INR exist) -->
+        <div id="currencyToggleWrap" class="hidden mb-3.5">
+          <div class="bg-slate-200/75 p-1 rounded-xl inline-flex w-full sm:w-auto border border-slate-200">
+            <button type="button" id="currBtn_AED" onclick="switchCurrency('AED')" class="flex-1 sm:flex-none px-5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">
+              AED
+            </button>
+            <button type="button" id="currBtn_INR" onclick="switchCurrency('INR')" class="flex-1 sm:flex-none px-5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">
+              ₹ INR
+            </button>
+          </div>
+        </div>
+
+        <div id="balanceCard" onclick="toggleSummary()" class="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white rounded-2xl shadow-md p-4 sm:p-5 mb-4 sm:mb-5 cursor-pointer transition-all duration-200 hover:shadow-lg border border-slate-800">
+          <div class="flex justify-between items-center">
+            <div>
+              <p id="balanceLabel" class="text-slate-300 text-[11px] font-semibold uppercase tracking-wider">Available Balance in Hand</p>
+              <h2 class="text-2xl sm:text-3xl font-extrabold mt-1 tracking-tight flex items-center gap-2">
+                <span id="balanceCurrency">AED</span>
+                <span id="availBalance" class="inline-flex items-center">
+                  <span id="balanceSpinner" class="inline-flex items-center gap-2">
+                    <i class="fa-solid fa-circle-notch fa-spin text-xl sm:text-2xl text-slate-300"></i>
+                    <span class="text-xs sm:text-sm font-semibold text-slate-300 tracking-normal">Syncing...</span>
+                  </span>
+                  <span id="balanceAmountText" class="hidden">0.00</span>
+                </span>
+              </h2>
+            </div>
+            <div id="balanceChevronBox" class="bg-white/10 hover:bg-white/15 p-2.5 rounded-full transition">
+              <i id="summaryChevron" class="fa-solid fa-chevron-down text-slate-200 transition-transform duration-200"></i>
+            </div>
+          </div>
+          <div id="summaryDetails" class="hidden mt-4 pt-3.5 border-t border-white/10 grid grid-cols-3 gap-2 text-center">
+            <div class="bg-white/5 rounded-xl p-2 border border-white/5">
+              <p id="sumOpenLabel" class="text-[10px] text-slate-400 uppercase tracking-wider">Opening</p>
+              <p class="text-xs sm:text-sm font-bold mt-1 text-white"><span id="sumOpenCurrency">AED</span> <span id="sumOpening">0.00</span></p>
+            </div>
+            <div class="bg-white/5 rounded-xl p-2 border border-white/5">
+              <p id="sumInLabel" class="text-[10px] text-slate-400 uppercase tracking-wider">Cash In</p>
+              <p class="text-xs sm:text-sm font-bold text-emerald-400 mt-1">+ <span id="sumCashIn">0.00</span></p>
+            </div>
+            <div class="bg-white/5 rounded-xl p-2 border border-white/5">
+              <p id="sumExpLabel" class="text-[10px] text-slate-400 uppercase tracking-wider">Expense</p>
+              <p class="text-xs sm:text-sm font-bold text-rose-400 mt-1">- <span id="sumExpense">0.00</span></p>
+            </div>
+          </div>
+        </div>
+
+        <div id="currentStatementBox" class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden mb-5">
+          <div class="p-3.5 sm:p-4 border-b border-slate-200/80 bg-gradient-to-r from-slate-100 via-slate-50 to-blue-50/50">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center space-x-2 min-w-0">
+                <div class="w-1 h-4 bg-blue-600 rounded-full shrink-0"></div>
+                <span id="currStmtId" class="font-bold text-xs sm:text-sm text-slate-900 tracking-tight truncate"></span>
+                <span id="currStmtBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-md shrink-0"></span>
+              </div>
+              <button onclick="downloadPDF('current')" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 hover:border-slate-400 text-xs font-bold px-2.5 py-1.5 rounded-lg shadow-2xs flex items-center space-x-1.5 transition cursor-pointer shrink-0">
+                <i class="fa-solid fa-download text-blue-600 text-xs"></i>
+                <span>Download</span>
+              </button>
+            </div>
+            <div class="mt-2.5 pt-2.5 border-t border-slate-200/70 flex items-center justify-between text-xs">
+              <span class="text-slate-500 font-medium text-[11px] flex items-center">
+                <i class="fa-regular fa-calendar mr-1.5"></i>Period
+              </span>
+              <div id="currStmtPeriod" class="font-semibold text-slate-700 flex items-center gap-1.5 text-[11px] sm:text-xs"></div>
+            </div>
+          </div>
+
+          <div class="flex border-b border-slate-100 px-4 pt-2.5 space-x-6 text-xs font-bold bg-white">
+            <button onclick="filterTx('All', 'current')" id="tabAll_current" class="pb-2.5 border-b-2 border-blue-600 text-blue-600 transition">All</button>
+            <button onclick="filterTx('Cash In', 'current')" id="tabIn_current" class="pb-2.5 border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition">Cash In</button>
+            <button onclick="filterTx('Cash Out', 'current')" id="tabOut_current" class="pb-2.5 border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition">Cash Out</button>
+          </div>
+
+          <div id="txList" class="divide-y divide-slate-100"></div>
+        </div>
+
+        <!-- Month-wise Statement History Accordion -->
+        <button id="historyAccordionBtn" onclick="toggleOldStatements()" class="w-full bg-gradient-to-r from-slate-100 via-white to-slate-100/80 hover:from-slate-200/60 hover:to-slate-100 text-slate-800 font-bold text-xs sm:text-sm py-3.5 px-4 rounded-2xl shadow-xs border border-slate-200/90 flex justify-between items-center transition cursor-pointer">
+          <span class="flex items-center">
+            <span class="w-7 h-7 rounded-lg bg-slate-800 text-white flex items-center justify-center mr-2.5 shadow-2xs">
+              <i class="fa-solid fa-clock-rotate-left text-xs"></i>
+            </span>
+            <span>Statement History (<span id="oldCount">0</span>)</span>
+          </span>
+          <i id="oldChevron" class="fa-solid fa-chevron-down text-slate-500 transition-transform duration-200"></i>
+        </button>
+
+        <div id="oldStatementsList" class="hidden mt-3 space-y-2.5"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Old Statement Details Modal -->
+  <div id="stmtModal" class="hidden fixed inset-0 modal-bg z-50 flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200">
+      <div class="p-3.5 sm:p-4 border-b border-slate-200 flex justify-between items-center bg-gradient-to-r from-slate-100 via-slate-50 to-blue-50/40 gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center space-x-2">
+            <div class="w-1 h-4 bg-slate-400 rounded-full shrink-0"></div>
+            <span id="modalStmtId" class="font-bold text-xs sm:text-sm text-slate-900 truncate"></span>
+            <span id="modalStmtBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-md shrink-0"></span>
+          </div>
+          <div id="modalStmtPeriod" class="text-[11px] font-medium text-slate-500 mt-1 flex items-center gap-1.5"></div>
+        </div>
+        <div class="flex items-center space-x-2 shrink-0">
+          <button onclick="downloadPDF('modal')" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold px-2.5 py-1.5 rounded-lg flex items-center space-x-1.5 shadow-2xs cursor-pointer">
+            <i class="fa-solid fa-download text-blue-600 text-xs"></i>
+            <span>Download</span>
+          </button>
+          <button onclick="closeModal('stmtModal')" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-200/50 cursor-pointer">
+            <i class="fa-solid fa-xmark text-lg"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-4 gap-1.5 sm:gap-2 p-2.5 sm:p-3 bg-slate-50/50 text-center border-b border-slate-200 text-xs">
+        <div class="bg-white p-2 rounded-lg border border-slate-200/60"><p class="text-slate-400 text-[10px] font-medium">Opening</p><p id="mOpen" class="font-bold text-slate-800 mt-0.5 text-[11px] sm:text-xs"></p></div>
+        <div class="bg-white p-2 rounded-lg border border-slate-200/60"><p class="text-slate-400 text-[10px] font-medium">Cash In</p><p id="mIn" class="font-bold text-emerald-600 mt-0.5 text-[11px] sm:text-xs"></p></div>
+        <div class="bg-white p-2 rounded-lg border border-slate-200/60"><p class="text-slate-400 text-[10px] font-medium">Expense</p><p id="mOut" class="font-bold text-rose-600 mt-0.5 text-[11px] sm:text-xs"></p></div>
+        <div class="bg-blue-50/70 p-2 rounded-lg border border-blue-200/60"><p class="text-blue-600 text-[10px] font-medium">Closing</p><p id="mClose" class="font-bold text-blue-700 mt-0.5 text-[11px] sm:text-xs"></p></div>
+      </div>
+
+      <!-- History Modal Cash In / Cash Out Filter -->
+      <div class="flex border-b border-slate-100 px-4 pt-2 space-x-6 text-xs font-bold bg-white">
+        <button onclick="filterTx('All', 'modal')" id="tabAll_modal" class="pb-2 border-b-2 border-blue-600 text-blue-600 transition cursor-pointer">All</button>
+        <button onclick="filterTx('Cash In', 'modal')" id="tabIn_modal" class="pb-2 border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition cursor-pointer">Cash In</button>
+        <button onclick="filterTx('Cash Out', 'modal')" id="tabOut_modal" class="pb-2 border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition cursor-pointer">Cash Out</button>
+      </div>
+
+      <div id="modalTxList" class="p-3.5 sm:p-4 overflow-y-auto divide-y divide-slate-100 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- Receipt Image Popup -->
+  <div id="receiptModal" class="hidden fixed inset-0 modal-bg z-50 flex items-center justify-center p-3 sm:p-4" onclick="closeModal('receiptModal')">
+    <div class="bg-white rounded-2xl max-w-md w-full p-3.5 shadow-2xl border border-slate-200 flex flex-col" onclick="event.stopPropagation()">
+      <div class="flex justify-between items-center pb-2.5 mb-2.5 border-b border-slate-100">
+        <div>
+          <span class="font-bold text-xs uppercase tracking-wider text-slate-700 flex items-center">
+            <i class="fa-solid fa-receipt mr-1.5 text-blue-600"></i>Invoice / Bill
+          </span>
+          <p id="receiptMeta" class="text-[11px] text-slate-400 mt-0.5"></p>
+        </div>
+        <button onclick="closeModal('receiptModal')" class="text-slate-400 hover:text-slate-800 p-1.5 rounded-lg hover:bg-slate-100">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="bg-slate-100 rounded-xl overflow-hidden flex items-center justify-center min-h-[200px]">
+        <img id="receiptImg" src="" alt="Receipt" class="w-full max-h-[62vh] object-contain">
+      </div>
+      <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center gap-2">
+        <button id="shareReceiptBtn" onclick="shareCurrentReceipt()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2.5 px-4 rounded-xl shadow-xs flex items-center justify-center space-x-2 transition cursor-pointer">
+          <i class="fa-solid fa-share-nodes"></i>
+          <span>Share Invoice</span>
+        </button>
+        <a id="openReceiptLink" href="" target="_blank" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold py-2.5 px-3.5 rounded-xl flex items-center justify-center transition" title="Open Full Image">
+          <i class="fa-solid fa-up-right-from-square"></i>
+        </a>
+      </div>
+    </div>
   </div>
 
   <script>
-    // AppSheet / JSON-ൽ നിന്ന് വരുന്ന ഡാറ്റയുടെ മാതൃക
-    const transactions = [
-      { id: 1, date: "2026-12-01", note: "Grocery advance", type: "Cash Out", amount: 250, currency: "AED" },
-      { id: 2, date: "2026-12-05", note: "Partial return", type: "Cash In", amount: 100, currency: "AED" },
-      { id: 3, date: "2026-12-08", note: "Flight ticket booking", type: "Cash Out", amount: 12500, currency: "INR" },
-      { id: 4, date: "2026-12-12", note: "Bank transfer received", type: "Cash In", amount: 5000, currency: "INR" }
-    ];
+    const API_URL = "https://script.google.com/macros/s/AKfycbwJ-bQ_QL2ve9jAZf1iyl_OL_A5A0LIt8lwMnEYIVhWaC8UqhlF7EumOfSBb2_RqAU/exec";
+    const PDF_LOGO_URL = "https://lh3.googleusercontent.com/d/1qZAo7pP-nYkyhB2HQUBBnC0ff30jc9mt";
+    const WHATSAPP_NUMBER = "971545429409";
 
-    const CURRENCIES = ["AED", "INR"];
-    let activeFilter = "ALL";
+    let appData = null;
+    let activeStmt = null;
+    let modalStmt = null;
+    let currentFilter = 'All';
+    let modalFilter = 'All';
+    let currentReceiptInfo = { url: "", title: "", date: "", amount: "", currency: "AED" };
+    let openMonthKey = null;
+    let isBalanceSynced = false;
 
-    function formatMoney(currency, value) {
-      const formatted = Number(value).toLocaleString("en-US", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
+    // Multi-currency state
+    let availableCurrencies = ["AED"];
+    let activeCurrency = "AED";
+    let filteredStatements = [];
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const shopId = urlParams.get('shop');
+    const CACHE_KEY = "petty_cash_cache_" + (shopId ? shopId.trim() : "none");
+
+    const hardTimeout = setTimeout(() => {
+      if (!appData && !document.getElementById('loader').classList.contains('hidden')) {
+        showInvalidLink("Connection timed out while loading data. Please tap Retry.");
+      }
+    }, 10000);
+
+    function normalizeCurrency(val) {
+      const s = String(val || "").trim().toUpperCase();
+      if (s === "INR" || s === "₹" || s === "RS" || s === "RS.") return "INR";
+      return "AED";
+    }
+
+    function getCurrencyLabel(curr) {
+      return curr === "INR" ? "₹" : "AED";
+    }
+
+    function getCurrencyTextLabel(curr) {
+      return curr === "INR" ? "INR" : "AED";
+    }
+
+    function detectCurrencies(data) {
+      const found = new Set();
+      if (data && data.shop && data.shop.currency) {
+        found.add(normalizeCurrency(data.shop.currency));
+      }
+      const stmts = Array.isArray(data?.statements) ? data.statements : [];
+      stmts.forEach(st => {
+        if (st.currency) {
+          found.add(normalizeCurrency(st.currency));
+        }
+        const txs = Array.isArray(st.transactions) ? st.transactions : [];
+        txs.forEach(tx => {
+          if (tx.currency) {
+            found.add(normalizeCurrency(tx.currency));
+          }
+        });
       });
-      return currency === "INR" ? `₹ ${formatted}` : `AED ${formatted}`;
+
+      if (found.size === 0) return ["AED"];
+      const list = [];
+      if (found.has("AED")) list.push("AED");
+      if (found.has("INR")) list.push("INR");
+      return list.length > 0 ? list : ["AED"];
     }
 
-    function renderSummary() {
-      const container = document.getElementById("currencySummary");
-      container.innerHTML = CURRENCIES.map((curr) => {
-        const items = transactions.filter((t) => t.currency === curr);
-        const cashIn = items
-          .filter((t) => t.type === "Cash In")
-          .reduce((sum, t) => sum + Number(t.amount), 0);
-        const cashOut = items
-          .filter((t) => t.type === "Cash Out")
-          .reduce((sum, t) => sum + Number(t.amount), 0);
-        const net = cashOut - cashIn; // Friend നൽകാനുള്ളത് (Positive ആണെങ്കിൽ Friend തരാനുള്ളത്)
+    function getStatementsForCurrency(allStmts, curr) {
+      if (!Array.isArray(allStmts)) return [];
+      // If only 1 currency exists globally, return all statements untouched
+      if (availableCurrencies.length === 1) return allStmts;
 
-        return `
-          <div class="currency-card">
-            <div class="currency-card-header">
-              <span>${curr} Summary</span>
-              <span>${items.length} tx</span>
-            </div>
-            <div class="summary-row">
-              <span>Cash In</span>
-              <span class="cash-in">${formatMoney(curr, cashIn)}</span>
-            </div>
-            <div class="summary-row">
-              <span>Cash Out</span>
-              <span class="cash-out">${formatMoney(curr, cashOut)}</span>
-            </div>
-            <div class="summary-row">
-              <span>Net Balance</span>
-              <span>${formatMoney(curr, net)}</span>
-            </div>
-          </div>
-        `;
-      }).join("");
+      return allStmts.filter(st => {
+        if (st.currency) {
+          return normalizeCurrency(st.currency) === curr;
+        }
+        const txs = Array.isArray(st.transactions) ? st.transactions : [];
+        if (txs.length > 0 && txs.some(t => t.currency)) {
+          return txs.some(t => normalizeCurrency(t.currency) === curr);
+        }
+        return curr === "AED";
+      });
     }
 
-    function renderTransactions() {
-      const list = document.getElementById("txList");
-      const filtered = transactions.filter((t) =>
-        activeFilter === "ALL" ? true : t.type === activeFilter
-      );
+    function updateCurrencyToggleUI() {
+      const wrap = document.getElementById('currencyToggleWrap');
+      if (!wrap) return;
 
-      if (filtered.length === 0) {
-        list.innerHTML = `<div class="tx-item"><span class="tx-meta">ഇടപാടുകൾ ലഭ്യമല്ല.</span></div>`;
+      if (availableCurrencies.length <= 1) {
+        wrap.classList.add('hidden');
         return;
       }
 
-      list.innerHTML = filtered
-        .map((t) => {
-          const isIn = t.type === "Cash In";
-          return `
-            <div class="tx-item">
-              <div>
-                <div class="tx-title">${t.note}</div>
-                <div class="tx-meta">${t.date} • ${t.currency} • ${t.type}</div>
-              </div>
-              <div class="tx-amount ${isIn ? "cash-in" : "cash-out"}">
-                ${isIn ? "+" : "-"} ${formatMoney(t.currency, t.amount)}
-              </div>
-            </div>
-          `;
-        })
-        .join("");
+      wrap.classList.remove('hidden');
+      const btnAED = document.getElementById('currBtn_AED');
+      const btnINR = document.getElementById('currBtn_INR');
+
+      if (activeCurrency === "AED") {
+        btnAED.className = "flex-1 sm:flex-none px-5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-slate-900 text-white shadow-2xs";
+        btnINR.className = "flex-1 sm:flex-none px-5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900";
+      } else {
+        btnINR.className = "flex-1 sm:flex-none px-5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-slate-900 text-white shadow-2xs";
+        btnAED.className = "flex-1 sm:flex-none px-5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900";
+      }
     }
 
-    document.querySelectorAll(".filters button").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".filters button").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        activeFilter = btn.dataset.filter;
-        renderTransactions();
-      });
-    });
+    function switchCurrency(curr) {
+      if (activeCurrency === curr) return;
+      activeCurrency = curr;
+      openMonthKey = null;
+      currentFilter = 'All';
+      setFilterTabStyles('current', 'All');
+      renderApp();
+    }
 
-    renderSummary();
-    renderTransactions();
+    function setBalanceSpinnerVisible(showSpinner) {
+      const spinnerEl = document.getElementById('balanceSpinner');
+      const amountEl = document.getElementById('balanceAmountText');
+      if (!spinnerEl || !amountEl) return;
+      if (showSpinner) {
+        spinnerEl.classList.remove('hidden');
+        amountEl.classList.add('hidden');
+      } else {
+        spinnerEl.classList.add('hidden');
+        amountEl.classList.remove('hidden');
+      }
+    }
+
+    async function init() {
+      if (!shopId || shopId.trim() === "") {
+        clearTimeout(hardTimeout);
+        showInvalidLink("Shop ID missing in URL (example: ?shop=al_rafa).");
+        return;
+      }
+
+      isBalanceSynced = false;
+
+      const cached = localStorage.getItem(CACHE_KEY);
+      if (cached) {
+        try {
+          appData = JSON.parse(cached);
+          availableCurrencies = detectCurrencies(appData);
+          activeCurrency = availableCurrencies[0];
+          clearTimeout(hardTimeout);
+          renderApp();
+        } catch (e) {
+          localStorage.removeItem(CACHE_KEY);
+          appData = null;
+        }
+      }
+
+      try {
+        const response = await fetch(`${API_URL}?shop=${encodeURIComponent(shopId.trim())}`);
+        clearTimeout(hardTimeout);
+        const data = await response.json();
+
+        if (!data || data.error) {
+          localStorage.removeItem(CACHE_KEY);
+          appData = null;
+          showInvalidLink(data && data.error ? data.error : "This link is invalid or no longer active.");
+          return;
+        }
+
+        appData = data;
+        availableCurrencies = detectCurrencies(appData);
+        if (!availableCurrencies.includes(activeCurrency)) {
+          activeCurrency = availableCurrencies[0];
+        }
+        isBalanceSynced = true;
+        localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+        renderApp();
+      } catch (err) {
+        clearTimeout(hardTimeout);
+        if (!appData) {
+          showInvalidLink("Unable to load data. Check your internet connection or try again.");
+        } else {
+          isBalanceSynced = true;
+          renderApp();
+        }
+      }
+    }
+
+    function showInvalidLink(customMsg) {
+      document.getElementById('loader').classList.add('hidden');
+      document.getElementById('app').classList.add('hidden');
+      if (customMsg) {
+        document.getElementById('errorSubMsg').innerText = customMsg;
+      }
+      document.getElementById('errorBox').classList.remove('hidden');
+    }
+
+    function getStatusBadgeClass(status) {
+      if (status === "Open") {
+        return "text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200/80 shrink-0";
+      }
+      return "text-[10px] font-bold px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200/80 shrink-0";
+    }
+
+    function formatPeriodHTML(fromDate, toDate) {
+      const endText = toDate ? toDate : "Present";
+      return `
+        <span class="text-slate-800">${fromDate}</span>
+        <span class="text-[10px] font-bold text-blue-600 bg-blue-50 border border-blue-200/70 px-1.5 py-0.2 rounded uppercase">to</span>
+        <span class="text-slate-800">${endText}</span>
+      `;
+    }
+
+    function parseMonthFromDateStr(dateStr) {
+      if (!dateStr || typeof dateStr !== "string") return null;
+      const clean = dateStr.trim();
+      if (!clean) return null;
+
+      let d = new Date(clean);
+      if (!isNaN(d.getTime())) {
+        const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+        const label = `${monthNames[d.getMonth()]} ${d.getFullYear()}`;
+        const sortKey = d.getFullYear() * 100 + (d.getMonth() + 1);
+        return { label, sortKey };
+      }
+
+      const parts = clean.split(/[\/\-]/);
+      if (parts.length === 3) {
+        const month = Number(parts[1]);
+        const year = Number(parts[2]);
+        if (month >= 1 && month <= 12 && year >= 1900) {
+          const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+          const label = `${monthNames[month - 1]} ${year}`;
+          const sortKey = year * 100 + month;
+          return { label, sortKey };
+        }
+      }
+
+      return null;
+    }
+
+    function getStatementMonthGroup(stmt) {
+      const fromClosing = parseMonthFromDateStr(stmt.to_date);
+      if (fromClosing) return fromClosing;
+
+      const fromStart = parseMonthFromDateStr(stmt.from_date);
+      if (fromStart) return fromStart;
+
+      return { label: "Other Statements", sortKey: 0 };
+    }
+
+    function renderOldStatementsGrouped(stmtsList, indexOffset = 1) {
+      const oldContainer = document.getElementById('oldStatementsList');
+      const currSym = getCurrencyLabel(activeCurrency);
+      document.getElementById('oldCount').innerText = stmtsList.length;
+
+      if (!stmtsList || stmtsList.length === 0) {
+        oldContainer.innerHTML = `<div class="bg-white p-5 rounded-2xl border border-slate-200 text-center text-xs text-slate-400 font-medium">No statements found in history.</div>`;
+        return;
+      }
+
+      const groupsMap = new Map();
+      stmtsList.forEach((st, idx) => {
+        const origIndex = idx + indexOffset;
+        const grp = getStatementMonthGroup(st);
+        if (!groupsMap.has(grp.label)) {
+          groupsMap.set(grp.label, {
+            label: grp.label,
+            sortKey: grp.sortKey,
+            items: []
+          });
+        }
+        groupsMap.get(grp.label).items.push({ stmt: st, origIndex });
+      });
+
+      const sortedGroups = Array.from(groupsMap.values()).sort((a, b) => b.sortKey - a.sortKey);
+
+      oldContainer.innerHTML = sortedGroups.map((grp, gIdx) => {
+        const safeId = `month_grp_${gIdx}`;
+        const isOpen = openMonthKey === safeId;
+        return `
+          <div class="rounded-2xl border border-slate-200/90 bg-gradient-to-b from-slate-50/90 to-white shadow-2xs overflow-hidden">
+            <button type="button" onclick="toggleMonthGroup('${safeId}')" class="w-full px-3.5 py-3 flex items-center justify-between text-left bg-gradient-to-r from-slate-100/80 via-slate-50 to-blue-50/30 hover:from-slate-100 transition cursor-pointer">
+              <div class="flex items-center space-x-2.5 min-w-0">
+                <span class="w-2 h-2 rounded-full bg-blue-600 shrink-0"></span>
+                <span class="font-bold text-xs sm:text-sm text-slate-800 truncate">${grp.label}</span>
+                <span class="text-[10px] font-bold bg-white text-slate-600 border border-slate-200 px-2 py-0.5 rounded-full shrink-0">${grp.items.length}</span>
+              </div>
+              <i id="chev_${safeId}" class="fa-solid fa-chevron-down text-xs text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}"></i>
+            </button>
+            <div id="body_${safeId}" class="${isOpen ? '' : 'hidden'} p-2.5 space-y-2 bg-slate-50/50 border-t border-slate-200/70">
+              ${grp.items.map(({ stmt, origIndex }) => {
+                const stClose = Number(stmt.closing_balance) || 0;
+                const stStatus = stmt.status || 'Closed';
+                return `
+                  <div onclick="openStmtModal(${origIndex})" class="bg-gradient-to-r from-white via-white to-slate-50/80 p-3 sm:p-3.5 rounded-xl border border-slate-200/90 flex justify-between items-center cursor-pointer hover:border-blue-400 hover:shadow-xs transition gap-2">
+                    <div class="min-w-0">
+                      <div class="flex items-center space-x-2">
+                        <div class="w-1 h-3.5 bg-rose-400 rounded-full shrink-0"></div>
+                        <span class="font-bold text-xs text-slate-800 truncate">${stmt.statement_id}</span>
+                        <span class="${getStatusBadgeClass(stStatus)}">${stStatus}</span>
+                      </div>
+                      <div class="text-[11px] font-medium text-slate-500 mt-1.5 flex items-center gap-1.5">
+                        ${formatPeriodHTML(stmt.from_date || "", stmt.to_date || "")}
+                      </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <p class="text-[10px] text-slate-400 font-medium uppercase">Closing Bal</p>
+                      <p class="font-extrabold text-xs sm:text-sm text-slate-800 mt-0.5">${currSym} ${stClose.toFixed(2)}</p>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleMonthGroup(groupId) {
+      const wasOpen = openMonthKey === groupId;
+
+      document.querySelectorAll('[id^="body_month_grp_"]').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('[id^="chev_month_grp_"]').forEach(el => el.classList.remove('rotate-180'));
+
+      if (!wasOpen) {
+        const targetBody = document.getElementById(`body_${groupId}`);
+        const targetChev = document.getElementById(`chev_${groupId}`);
+        if (targetBody) targetBody.classList.remove('hidden');
+        if (targetChev) targetChev.classList.add('rotate-180');
+        openMonthKey = groupId;
+      } else {
+        openMonthKey = null;
+      }
+    }
+
+    function renderClosedShopNotice(shop) {
+      const shopName = String(shop?.shop_name || "this account").trim();
+      const cleanPhone = String(WHATSAPP_NUMBER || "").replace(/[^\d]/g, "");
+      const waMessage = `Hello, I would like to request access to the statement history for *${shopName}*. Please open the statement history for review.`;
+      const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(waMessage)}`;
+
+      const noticeEl = document.getElementById('closedShopNotice');
+      noticeEl.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+          <div class="h-1.5 w-full bg-gradient-to-r from-rose-500 via-amber-500 to-rose-500"></div>
+          <div class="p-6 sm:p-8 text-center">
+            <div class="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center mx-auto mb-4 shadow-2xs">
+              <i class="fa-solid fa-file-circle-xmark text-2xl"></i>
+            </div>
+
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200/80 mb-2">
+              Account Closed
+            </span>
+
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">
+              No Active Statement Available
+            </h2>
+
+            <p class="text-xs sm:text-sm text-slate-600 mt-2 max-w-md mx-auto leading-relaxed">
+              There is currently no active statement available for <span class="font-bold text-slate-800">${shopName}</span>. To view previous records, please contact us on WhatsApp to request that the statement history be opened.
+            </p>
+
+            <div class="mt-6 flex items-center justify-center">
+              <a href="${waUrl}" target="_blank" rel="noopener noreferrer"
+                 class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs sm:text-sm font-bold px-5 py-3 rounded-xl shadow-sm transition">
+                <i class="fa-brands fa-whatsapp text-lg"></i>
+                <span>Request History on WhatsApp</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      `;
+      noticeEl.classList.remove('hidden');
+    }
+
+    function applyBalanceCardTheme(closeBal) {
+      const card = document.getElementById('balanceCard');
+      const label = document.getElementById('balanceLabel');
+      const chevBox = document.getElementById('balanceChevronBox');
+      const chevIcon = document.getElementById('summaryChevron');
+      const details = document.getElementById('summaryDetails');
+      const subCards = details.querySelectorAll('div');
+
+      if (closeBal < 0) {
+        card.className = "bg-gradient-to-br from-rose-950 via-rose-900 to-red-950 text-white rounded-2xl shadow-md p-4 sm:p-5 mb-4 sm:mb-5 cursor-pointer transition-all duration-200 hover:shadow-lg border border-rose-700/80";
+        label.className = "text-rose-200 text-[11px] font-semibold uppercase tracking-wider";
+        chevBox.className = "bg-rose-500/20 hover:bg-rose-500/30 p-2.5 rounded-full transition";
+        chevIcon.className = "fa-solid fa-chevron-down text-rose-100 transition-transform duration-200";
+        details.className = "hidden mt-4 pt-3.5 border-t border-rose-300/20 grid grid-cols-3 gap-2 text-center";
+        subCards.forEach(sc => {
+          sc.className = "bg-rose-950/50 rounded-xl p-2 border border-rose-400/20";
+        });
+      } else {
+        card.className = "bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white rounded-2xl shadow-md p-4 sm:p-5 mb-4 sm:mb-5 cursor-pointer transition-all duration-200 hover:shadow-lg border border-slate-800";
+        label.className = "text-slate-300 text-[11px] font-semibold uppercase tracking-wider";
+        chevBox.className = "bg-white/10 hover:bg-white/15 p-2.5 rounded-full transition";
+        chevIcon.className = "fa-solid fa-chevron-down text-slate-200 transition-transform duration-200";
+        details.className = "hidden mt-4 pt-3.5 border-t border-white/10 grid grid-cols-3 gap-2 text-center";
+        subCards.forEach(sc => {
+          sc.className = "bg-white/5 rounded-xl p-2 border border-white/5";
+        });
+      }
+    }
+
+    function renderApp() {
+      document.getElementById('loader').classList.add('hidden');
+      document.getElementById('errorBox').classList.add('hidden');
+      document.getElementById('app').classList.remove('hidden');
+
+      document.getElementById('shopName').innerText = appData.shop.shop_name || "";
+      document.getElementById('shopHeadline').innerText = appData.shop.headline || "Account Statement";
+      document.getElementById('lastUpdated').innerText = appData.last_updated || "";
+
+      if (appData.shop.logo_url) {
+        const logo = document.getElementById('shopLogo');
+        logo.src = appData.shop.logo_url;
+        logo.classList.remove('hidden');
+      } else {
+        document.getElementById('shopLogo').classList.add('hidden');
+      }
+
+      const shopStatus = String(appData.shop.status || "").trim();
+      const closedNoticeEl = document.getElementById('closedShopNotice');
+      const activeContentEl = document.getElementById('activeShopContent');
+      const balanceCardEl = document.getElementById('balanceCard');
+      const currentStmtBoxEl = document.getElementById('currentStatementBox');
+      const liveBadge = document.getElementById('liveStatusBadge');
+      const liveDot = document.getElementById('liveStatusDot');
+      const liveText = document.getElementById('liveStatusText');
+
+      if (shopStatus.toLowerCase() === "closed") {
+        activeContentEl.classList.add('hidden');
+        liveBadge.className = "inline-flex items-center bg-rose-50 text-rose-700 border border-rose-200/80 text-[10px] font-bold px-2 py-0.5 rounded-full";
+        liveDot.className = "w-1.5 h-1.5 bg-rose-500 rounded-full mr-1";
+        liveText.innerText = "CLOSED";
+        renderClosedShopNotice(appData.shop);
+        return;
+      }
+
+      closedNoticeEl.classList.add('hidden');
+      closedNoticeEl.innerHTML = "";
+      activeContentEl.classList.remove('hidden');
+
+      updateCurrencyToggleUI();
+
+      const currSym = getCurrencyLabel(activeCurrency);
+      document.getElementById('balanceCurrency').innerText = currSym;
+      document.getElementById('sumOpenCurrency').innerText = currSym;
+
+      filteredStatements = getStatementsForCurrency(appData.statements, activeCurrency);
+
+      if (shopStatus.toLowerCase() === "inactive") {
+        balanceCardEl.classList.add('hidden');
+        currentStmtBoxEl.classList.add('hidden');
+        liveBadge.className = "inline-flex items-center bg-amber-50 text-amber-700 border border-amber-200/80 text-[10px] font-bold px-2 py-0.5 rounded-full";
+        liveDot.className = "w-1.5 h-1.5 bg-amber-500 rounded-full mr-1";
+        liveText.innerText = "INACTIVE";
+
+        openMonthKey = null;
+        document.getElementById('oldStatementsList').classList.remove('hidden');
+        document.getElementById('oldChevron').classList.add('rotate-180');
+
+        renderOldStatementsGrouped(filteredStatements, 0);
+        return;
+      }
+
+      balanceCardEl.classList.remove('hidden');
+      currentStmtBoxEl.classList.remove('hidden');
+      liveBadge.className = "inline-flex items-center bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[10px] font-bold px-2 py-0.5 rounded-full";
+      liveDot.className = "w-1.5 h-1.5 bg-emerald-500 rounded-full mr-1 animate-pulse";
+      liveText.innerText = "LIVE";
+
+      if (!filteredStatements || filteredStatements.length === 0) {
+        setBalanceSpinnerVisible(false);
+        document.getElementById('balanceAmountText').innerText = "0.00";
+        document.getElementById('sumOpening').innerText = "0.00";
+        document.getElementById('sumCashIn').innerText = "0.00";
+        document.getElementById('sumExpense').innerText = "0.00";
+        document.getElementById('txList').innerHTML = `<p class="p-8 text-center text-xs font-medium text-slate-400">No ${getCurrencyTextLabel(activeCurrency)} statements recorded yet.</p>`;
+        renderOldStatementsGrouped([], 1);
+        return;
+      }
+
+      activeStmt = filteredStatements[0];
+      const oldStmts = filteredStatements.slice(1);
+
+      const closeBal = Number(activeStmt.closing_balance) || 0;
+      const openBal = Number(activeStmt.opening_balance) || 0;
+      const cashIn = Number(activeStmt.total_cash_in) || 0;
+      const cashOut = Number(activeStmt.total_cash_out) || 0;
+
+      if (isBalanceSynced) {
+        setBalanceSpinnerVisible(false);
+        document.getElementById('balanceAmountText').innerText = closeBal.toFixed(2);
+      } else {
+        setBalanceSpinnerVisible(true);
+      }
+
+      document.getElementById('sumOpening').innerText = openBal.toFixed(2);
+      document.getElementById('sumCashIn').innerText = cashIn.toFixed(2);
+      document.getElementById('sumExpense').innerText = cashOut.toFixed(2);
+
+      if (activeStmt.status !== "Open") {
+        document.getElementById('balanceLabel').innerText = "Closing Balance (Last Statement)";
+      } else {
+        document.getElementById('balanceLabel').innerText = "Available Balance in Hand";
+      }
+
+      applyBalanceCardTheme(closeBal);
+
+      document.getElementById('currStmtId').innerText = activeStmt.statement_id || "";
+      const badge = document.getElementById('currStmtBadge');
+      badge.innerText = activeStmt.status || "";
+      badge.className = getStatusBadgeClass(activeStmt.status);
+
+      document.getElementById('currStmtPeriod').innerHTML = formatPeriodHTML(activeStmt.from_date || "", activeStmt.to_date || "");
+      renderTransactions(activeStmt.transactions || [], 'txList', currentFilter);
+      renderOldStatementsGrouped(oldStmts, 1);
+    }
+
+    function renderTransactions(txs, containerId, activeFilterType = 'All') {
+      const container = document.getElementById(containerId);
+      const currSym = getCurrencyLabel(activeCurrency);
+      const filtered = activeFilterType !== 'All' ? txs.filter(t => t.type === activeFilterType) : txs;
+
+      if (!filtered || filtered.length === 0) {
+        container.innerHTML = `<p class="p-8 text-center text-xs font-medium text-slate-400">No entries found.</p>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(tx => {
+        const txCurr = tx.currency ? normalizeCurrency(tx.currency) : activeCurrency;
+        const txCurrLabel = getCurrencyLabel(txCurr);
+        const isIn = tx.type === "Cash In";
+        const amountColor = isIn ? "text-emerald-600" : "text-rose-600";
+        const sign = isIn ? "+" : "-";
+        const icon = isIn ? "fa-arrow-down text-emerald-600 bg-emerald-50 border-emerald-100" : "fa-arrow-up text-rose-600 bg-rose-50 border-rose-100";
+        const amtNum = Number(tx.amount) || 0;
+        const safeUrl = encodeURIComponent(String(tx.receipt_url || ""));
+        const safeCat = encodeURIComponent(String(tx.category || ""));
+        const safeDate = encodeURIComponent(String(tx.date || ""));
+        const safeAmt = encodeURIComponent(amtNum.toFixed(2));
+        const safeCurr = encodeURIComponent(txCurrLabel);
+        const receiptBtn = tx.receipt_url ? `<button onclick="viewReceipt(decodeURIComponent('${safeUrl}'), decodeURIComponent('${safeCat}'), decodeURIComponent('${safeDate}'), decodeURIComponent('${safeAmt}'), decodeURIComponent('${safeCurr}'))" class="mt-2 inline-flex items-center text-[11px] font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-md transition"><i class="fa-solid fa-image mr-1.5"></i>View Bill</button>` : '';
+
+        return `
+          <div class="p-3.5 sm:p-4 flex justify-between items-start hover:bg-slate-50/70 transition">
+            <div class="flex items-start space-x-3 min-w-0">
+              <div class="w-8 h-8 rounded-full border flex items-center justify-center mt-0.5 shrink-0 ${icon}">
+                <i class="fa-solid ${icon.split(' ')[0]} text-xs"></i>
+              </div>
+              <div class="min-w-0">
+                <p class="text-sm font-bold text-slate-800">${tx.category || ""}</p>
+                ${tx.description ? `<p class="text-xs text-slate-600 mt-0.5 leading-relaxed break-words">${tx.description}</p>` : ''}
+                <p class="text-[11px] font-medium text-slate-400 mt-1"><i class="fa-regular fa-calendar mr-1"></i>${tx.date || ""}</p>
+                ${receiptBtn}
+              </div>
+            </div>
+            <div class="text-right shrink-0 ml-3">
+              <p class="text-sm font-extrabold ${amountColor}">${sign} ${amtNum.toFixed(2)}</p>
+              <p class="text-[10px] font-semibold text-slate-400">${txCurrLabel || currSym}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setFilterTabStyles(suffix, activeType) {
+      ['All', 'Cash In', 'Cash Out'].forEach(t => {
+        const baseId = t === 'All' ? 'tabAll' : (t === 'Cash In' ? 'tabIn' : 'tabOut');
+        const btn = document.getElementById(`${baseId}_${suffix}`);
+        if (!btn) return;
+        if (t === activeType) {
+          btn.className = "pb-2 border-b-2 border-blue-600 text-blue-600 transition cursor-pointer";
+        } else {
+          btn.className = "pb-2 border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition cursor-pointer";
+        }
+      });
+    }
+
+    function filterTx(type, target = 'current') {
+      if (target === 'modal') {
+        modalFilter = type;
+        setFilterTabStyles('modal', modalFilter);
+        renderTransactions(modalStmt ? (modalStmt.transactions || []) : [], 'modalTxList', modalFilter);
+      } else {
+        currentFilter = type;
+        setFilterTabStyles('current', currentFilter);
+        renderTransactions(activeStmt ? (activeStmt.transactions || []) : [], 'txList', currentFilter);
+      }
+    }
+
+    function toggleSummary() {
+      const details = document.getElementById('summaryDetails');
+      const chev = document.getElementById('summaryChevron');
+      details.classList.toggle('hidden');
+      chev.classList.toggle('rotate-180');
+    }
+
+    function toggleOldStatements() {
+      const list = document.getElementById('oldStatementsList');
+      const chev = document.getElementById('oldChevron');
+      list.classList.toggle('hidden');
+      chev.classList.toggle('rotate-180');
+    }
+
+    function openStmtModal(stmtIndex) {
+      modalStmt = filteredStatements[stmtIndex];
+      if (!modalStmt) return;
+      modalFilter = 'All';
+      setFilterTabStyles('modal', 'All');
+
+      document.getElementById('modalStmtId').innerText = modalStmt.statement_id || "";
+      const modalBadge = document.getElementById('modalStmtBadge');
+      const mStatus = modalStmt.status || "Closed";
+      modalBadge.innerText = mStatus;
+      modalBadge.className = getStatusBadgeClass(mStatus);
+
+      document.getElementById('modalStmtPeriod').innerHTML = formatPeriodHTML(modalStmt.from_date || "", modalStmt.to_date || "");
+      document.getElementById('mOpen').innerText = (Number(modalStmt.opening_balance) || 0).toFixed(2);
+      document.getElementById('mIn').innerText = (Number(modalStmt.total_cash_in) || 0).toFixed(2);
+      document.getElementById('mOut').innerText = (Number(modalStmt.total_cash_out) || 0).toFixed(2);
+      document.getElementById('mClose').innerText = (Number(modalStmt.closing_balance) || 0).toFixed(2);
+      renderTransactions(modalStmt.transactions || [], 'modalTxList', 'All');
+      document.getElementById('stmtModal').classList.remove('hidden');
+    }
+
+    function viewReceipt(url, category, date, amount, currencyLabel) {
+      const currText = currencyLabel || getCurrencyLabel(activeCurrency);
+      currentReceiptInfo = { url, title: category, date, amount, currency: currText };
+      document.getElementById('receiptImg').src = url;
+      document.getElementById('openReceiptLink').href = url;
+      document.getElementById('receiptMeta').innerText = `${category} • ${date} • ${currText} ${amount}`;
+      document.getElementById('receiptModal').classList.remove('hidden');
+    }
+
+    async function shareCurrentReceipt() {
+      const btn = document.getElementById('shareReceiptBtn');
+      const origHTML = btn.innerHTML;
+      btn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i><span>Preparing...</span>`;
+      btn.disabled = true;
+
+      const currText = currentReceiptInfo.currency || getCurrencyLabel(activeCurrency);
+      const shareText = `Invoice: ${currentReceiptInfo.title} (${currentReceiptInfo.date}) - ${currText} ${currentReceiptInfo.amount} | ${appData.shop.shop_name}`;
+
+      try {
+        const response = await fetch(currentReceiptInfo.url);
+        const blob = await response.blob();
+        const file = new File([blob], `Invoice_${currentReceiptInfo.title}_${currentReceiptInfo.date}.jpg`, { type: blob.type || "image/jpeg" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ title: `${currentReceiptInfo.title} Invoice`, text: shareText, files: [file] });
+          btn.innerHTML = origHTML;
+          btn.disabled = false;
+          return;
+        }
+      } catch (err) {}
+
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: `${currentReceiptInfo.title} Invoice`, text: shareText, url: currentReceiptInfo.url });
+        } catch (e) {}
+      } else {
+        const waUrl = `https://wa.me/?text=${encodeURIComponent(shareText + " " + currentReceiptInfo.url)}`;
+        window.open(waUrl, '_blank');
+      }
+
+      btn.innerHTML = origHTML;
+      btn.disabled = false;
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    async function loadImageAsDataUrl(url, cornerRadius = 12) {
+      if (!url) return null;
+      try {
+        const res = await fetch(url, { mode: 'cors' });
+        if (!res.ok) return null;
+        const blob = await res.blob();
+
+        const rawDataUrl = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : null);
+          reader.onerror = () => resolve(null);
+          reader.readAsDataURL(blob);
+        });
+
+        if (!rawDataUrl) return null;
+
+        return await new Promise((resolve) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => {
+            const w = img.naturalWidth || 1408;
+            const h = img.naturalHeight || 704;
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              resolve(rawDataUrl);
+              return;
+            }
+
+            const r = Math.min(cornerRadius * (w / 100), w / 4, h / 4);
+            ctx.clearRect(0, 0, w, h);
+            ctx.beginPath();
+            ctx.moveTo(r, 0);
+            ctx.lineTo(w - r, 0);
+            ctx.quadraticCurveTo(w, 0, w, r);
+            ctx.lineTo(w, h - r);
+            ctx.quadraticCurveTo(w, h, w - r, h);
+            ctx.lineTo(r, h);
+            ctx.quadraticCurveTo(0, h, 0, h - r);
+            ctx.lineTo(0, r);
+            ctx.quadraticCurveTo(0, 0, r, 0);
+            ctx.closePath();
+            ctx.clip();
+
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/png'));
+          };
+          img.onerror = () => resolve(rawDataUrl);
+          img.src = rawDataUrl;
+        });
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function downloadPDF(source) {
+      const st = source === 'modal' ? modalStmt : activeStmt;
+      if (!st || !appData || !appData.shop) {
+        alert("Statement data not available.");
+        return;
+      }
+
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        alert("PDF library failed to load. Please refresh and try again.");
+        return;
+      }
+
+      if (source === 'modal') {
+        closeModal('stmtModal');
+      }
+
+      const buttons = Array.from(document.querySelectorAll('button[onclick*="downloadPDF"]'));
+      const originalButtons = buttons.map(btn => btn.innerHTML);
+      buttons.forEach(btn => {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Preparing...';
+      });
+
+      try {
+        const logoSourceUrl = PDF_LOGO_URL || appData.shop.logo_url || "";
+        const logoDataUrl = await loadImageAsDataUrl(logoSourceUrl, 12);
+        const logoFormat = 'PNG';
+
+        // jsPDF default Helvetica does not render ₹ reliably, so use INR in PDF text
+        const pdfCurr = getCurrencyTextLabel(activeCurrency);
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' });
+
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const pageHeight = doc.internal.pageSize.getHeight();
+        const margin = 28;
+        const contentWidth = pageWidth - margin * 2;
+        let y = 32;
+
+        const money = (v) => (Number(v) || 0).toFixed(2);
+        const safeText = (v) => String(v ?? '');
+
+        const drawHeader = (isFirstPage) => {
+          y = 32;
+          if (isFirstPage) {
+            const logoW = 76;
+            const logoH = 38;
+            const gapBeforeLine = 7;
+            const textMaxW = contentWidth - (logoDataUrl ? logoW + 14 : 0);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(16);
+            doc.setTextColor(15, 23, 42);
+            const shopTitleLines = doc.splitTextToSize(safeText(appData.shop.shop_name || 'Account Statement'), textMaxW);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(10);
+            doc.setTextColor(100, 116, 139);
+            const headlineLines = doc.splitTextToSize(safeText(appData.shop.headline || 'Transaction Statement'), textMaxW);
+
+            const titleLineH = 17;
+            const headlineLineH = 12;
+            const gapBetweenTitleAndHeadline = 4;
+            const textBlockH =
+              (shopTitleLines.length * titleLineH) +
+              gapBetweenTitleAndHeadline +
+              (headlineLines.length * headlineLineH);
+
+            const blockH = Math.max(textBlockH, logoDataUrl ? logoH : 0);
+            const blockTopY = y;
+            const blockBottomY = blockTopY + blockH;
+
+            const textStartY = blockBottomY - textBlockH + (titleLineH - 4);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(16);
+            doc.setTextColor(15, 23, 42);
+            doc.text(shopTitleLines, margin, textStartY);
+
+            const headlineStartY = textStartY + (shopTitleLines.length * titleLineH) + gapBetweenTitleAndHeadline - 3;
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(10);
+            doc.setTextColor(100, 116, 139);
+            doc.text(headlineLines, margin, headlineStartY);
+
+            if (logoDataUrl) {
+              try {
+                const logoY = blockBottomY - logoH;
+                doc.addImage(logoDataUrl, logoFormat, pageWidth - margin - logoW, logoY, logoW, logoH, undefined, 'FAST');
+              } catch (imgErr) {}
+            }
+
+            y = blockBottomY + gapBeforeLine;
+            doc.setDrawColor(15, 23, 42);
+            doc.setLineWidth(1.5);
+            doc.line(margin, y, pageWidth - margin, y);
+
+            const rightColX = pageWidth - margin - 172;
+            const colonX = rightColX + 54;
+            const valX = colonX + 6;
+
+            y += 16;
+            doc.setFontSize(9.5);
+            doc.setTextColor(30, 41, 59);
+            doc.setFont('helvetica', 'bold');
+            doc.text('Statement ID:', margin, y);
+            doc.setFont('helvetica', 'normal');
+            doc.text(safeText(st.statement_id), margin + 70, y);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(30, 41, 59);
+            doc.text('Status', rightColX, y);
+            doc.text(':', colonX, y);
+            if (st.status === 'Open') {
+              doc.setTextColor(37, 99, 235);
+            } else {
+              doc.setTextColor(225, 29, 72);
+            }
+            doc.text(safeText(st.status || ''), valX, y);
+
+            y += 13;
+            doc.setTextColor(30, 41, 59);
+            doc.setFont('helvetica', 'bold');
+            doc.text('Period:', margin, y);
+            doc.setFont('helvetica', 'normal');
+            doc.text(`${safeText(st.from_date)} to ${safeText(st.to_date || 'Present')}`, margin + 42, y);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(30, 41, 59);
+            doc.text('Generated', rightColX, y);
+            doc.text(':', colonX, y);
+            doc.setFont('helvetica', 'normal');
+            doc.text(safeText(appData.last_updated || ''), valX, y);
+
+            y += 14;
+            const boxW = contentWidth / 4;
+            const boxH = 34;
+            const summaryCards = [
+              { label: 'Opening Balance', val: `${pdfCurr} ${money(st.opening_balance)}`, bg: [248, 250, 252], fg: [15, 23, 42] },
+              { label: 'Total Cash In', val: `${pdfCurr} ${money(st.total_cash_in)}`, bg: [248, 250, 252], fg: [5, 150, 105] },
+              { label: 'Total Expense', val: `${pdfCurr} ${money(st.total_cash_out)}`, bg: [248, 250, 252], fg: [225, 29, 72] },
+              { label: 'Closing Balance', val: `${pdfCurr} ${money(st.closing_balance)}`, bg: [239, 246, 255], fg: [29, 78, 216] }
+            ];
+
+            summaryCards.forEach((c, idx) => {
+              const bx = margin + idx * boxW;
+              doc.setFillColor(c.bg[0], c.bg[1], c.bg[2]);
+              doc.setDrawColor(203, 213, 225);
+              doc.setLineWidth(0.6);
+              doc.rect(bx, y, boxW, boxH, 'FD');
+
+              doc.setFont('helvetica', 'normal');
+              doc.setFontSize(8);
+              doc.setTextColor(100, 116, 139);
+              doc.text(c.label, bx + 6, y + 12);
+
+              doc.setFont('helvetica', 'bold');
+              doc.setFontSize(9.5);
+              doc.setTextColor(c.fg[0], c.fg[1], c.fg[2]);
+              doc.text(c.val, bx + 6, y + 26);
+            });
+
+            y += boxH + 14;
+          } else {
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(9.5);
+            doc.setTextColor(100, 116, 139);
+            doc.text(`${safeText(appData.shop.shop_name)} — ${safeText(st.statement_id)} (${pdfCurr})`, margin, y);
+            doc.text(`Page ${doc.getNumberOfPages()}`, pageWidth - margin, y, { align: 'right' });
+            y += 10;
+          }
+
+          const headerH = 22;
+          doc.setFillColor(15, 23, 42);
+          doc.rect(margin, y, contentWidth, headerH, 'F');
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(9);
+          doc.setTextColor(255, 255, 255);
+          doc.text('Date', margin + 6, y + 14);
+          doc.text('Details', margin + 78, y + 14);
+          doc.text('Type', margin + contentWidth - 135, y + 14);
+          doc.text(`Amount (${pdfCurr})`, pageWidth - margin - 6, y + 14, { align: 'right' });
+          y += headerH;
+        };
+
+        drawHeader(true);
+
+        const txs = Array.isArray(st.transactions) ? st.transactions : [];
+        if (txs.length === 0) {
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(10);
+          doc.setTextColor(148, 163, 184);
+          doc.text('No transactions found.', pageWidth / 2, y + 24, { align: 'center' });
+        } else {
+          const detailsMaxW = contentWidth - 78 - 145;
+
+          txs.forEach((t) => {
+            const catLine = safeText(t.category);
+            const descLines = t.description ? doc.splitTextToSize(safeText(t.description), detailsMaxW) : [];
+            const catLines = catLine ? doc.splitTextToSize(catLine, detailsMaxW) : [];
+            const totalTextLines = Math.max(1, catLines.length + descLines.length);
+            const rowH = Math.max(22, totalTextLines * 11 + 8);
+
+            if (y + rowH > pageHeight - 28) {
+              doc.addPage();
+              drawHeader(false);
+            }
+
+            doc.setDrawColor(226, 232, 240);
+            doc.setLineWidth(0.5);
+            doc.line(margin, y + rowH, pageWidth - margin, y + rowH);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8.5);
+            doc.setTextColor(30, 41, 59);
+            doc.text(safeText(t.date), margin + 6, y + 13);
+
+            let ty = y + 13;
+            if (catLines.length > 0) {
+              doc.setFont('helvetica', 'bold');
+              doc.setFontSize(9);
+              doc.setTextColor(15, 23, 42);
+              doc.text(catLines, margin + 78, ty);
+              ty += catLines.length * 11;
+            }
+            if (descLines.length > 0) {
+              doc.setFont('helvetica', 'normal');
+              doc.setFontSize(8);
+              doc.setTextColor(71, 85, 105);
+              doc.text(descLines, margin + 78, ty);
+            }
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8.5);
+            doc.setTextColor(51, 65, 85);
+            doc.text(safeText(t.type), margin + contentWidth - 135, y + 13);
+
+            const isCashIn = t.type === 'Cash In';
+            const sign = isCashIn ? '+' : '-';
+            if (isCashIn) {
+              doc.setTextColor(5, 150, 105);
+            } else {
+              doc.setTextColor(225, 29, 72);
+            }
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(9);
+            doc.text(`${sign} ${money(t.amount)}`, pageWidth - margin - 6, y + 13, { align: 'right' });
+
+            y += rowH;
+          });
+        }
+
+        const totalPages = doc.getNumberOfPages();
+        for (let p = 1; p <= totalPages; p++) {
+          doc.setPage(p);
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8);
+          doc.setTextColor(148, 163, 184);
+          doc.text(`Page ${p} of ${totalPages}`, pageWidth - margin, pageHeight - 12, { align: 'right' });
+        }
+
+        const safeShop = String(appData.shop.shop_name || 'Statement').replace(/[^a-zA-Z0-9_-]/g, '_');
+        const safeStmt = String(st.statement_id || 'Report').replace(/[^a-zA-Z0-9_-]/g, '_');
+        doc.save(`${safeShop}_${safeStmt}_${pdfCurr}.pdf`);
+      } catch (err) {
+        console.error(err);
+        alert("Unable to generate PDF.");
+      } finally {
+        buttons.forEach((btn, idx) => {
+          btn.disabled = false;
+          btn.innerHTML = originalButtons[idx];
+        });
+      }
+    }
+
+    init();
   </script>
 </body>
 </html>
