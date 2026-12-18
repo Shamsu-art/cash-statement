@@ -64,7 +64,7 @@
     </header>
 
     <main class="max-w-2xl mx-auto px-3.5 sm:px-4 pt-4 sm:pt-5">
-      <!-- Closed Shop Notice (Shown when Shop Status === 'Closed') -->
+      <!-- Closed / Settled Account Notice (Shown when Shop Status === 'Closed') -->
       <div id="closedShopNotice" class="hidden"></div>
 
       <!-- Active / Inactive Content Wrapper -->
@@ -296,19 +296,22 @@
         };
       }
 
-      // Personal / Friend rule: "-" (negative) = Due from Shamsu (Red), "+" (positive) = Due to Shamsu (Green)
+      // Personal / Friend rule:
+      // "-" (negative, Red) = Receivable (കിട്ടാനുള്ളത്)
+      // "+" (positive, Green) = Payable (കൊടുക്കാനുള്ളത്)
+      // 0 = Settled
       if (closeBal < 0) {
         return {
-          label: isClosedStmt ? "Closing • Due from Shamsu" : "Due from Shamsu",
-          shortLabel: "Due from Shamsu",
+          label: isClosedStmt ? "Closing • Receivable" : "Receivable",
+          shortLabel: "Receivable",
           amountText: Math.abs(closeBal).toFixed(2),
           theme: "negative"
         };
       }
       if (closeBal > 0) {
         return {
-          label: isClosedStmt ? "Closing • Due to Shamsu" : "Due to Shamsu",
-          shortLabel: "Due to Shamsu",
+          label: isClosedStmt ? "Closing • Payable" : "Payable",
+          shortLabel: "Payable",
           amountText: closeBal.toFixed(2),
           theme: "positive"
         };
@@ -473,7 +476,7 @@
       if (status === "Open") {
         return "text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200/80 shrink-0";
       }
-      return "text-[10px] font-bold px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200/80 shrink-0";
+      return "text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200/80 shrink-0";
     }
 
     function formatPeriodHTML(fromDate, toDate) {
@@ -565,13 +568,13 @@
             <div id="body_${safeId}" class="${isOpen ? '' : 'hidden'} p-2.5 space-y-2 bg-slate-50/50 border-t border-slate-200/70">
               ${grp.items.map(({ stmt, origIndex }) => {
                 const stClose = Number(stmt.closing_balance) || 0;
-                const stStatus = stmt.status || 'Closed';
+                const stStatus = stmt.status || 'Settled';
                 const stCfg = getBalanceDisplayConfig(appData.shop, stmt, stClose);
                 return `
                   <div onclick="openStmtModal(${origIndex})" class="bg-gradient-to-r from-white via-white to-slate-50/80 p-3 sm:p-3.5 rounded-xl border border-slate-200/90 flex justify-between items-center cursor-pointer hover:border-blue-400 hover:shadow-xs transition gap-2">
                     <div class="min-w-0">
                       <div class="flex items-center space-x-2">
-                        <div class="w-1 h-3.5 bg-rose-400 rounded-full shrink-0"></div>
+                        <div class="w-1 h-3.5 bg-slate-400 rounded-full shrink-0"></div>
                         <span class="font-bold text-xs text-slate-800 truncate">${stmt.statement_id}</span>
                         <span class="${getStatusBadgeClass(stStatus)}">${stStatus}</span>
                       </div>
@@ -618,22 +621,22 @@
       const noticeEl = document.getElementById('closedShopNotice');
       noticeEl.innerHTML = `
         <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
-          <div class="h-1.5 w-full bg-gradient-to-r from-rose-500 via-amber-500 to-rose-500"></div>
+          <div class="h-1.5 w-full bg-gradient-to-r from-emerald-500 via-teal-500 to-slate-500"></div>
           <div class="p-6 sm:p-8 text-center">
-            <div class="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center mx-auto mb-4 shadow-2xs">
-              <i class="fa-solid fa-file-circle-xmark text-2xl"></i>
+            <div class="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200/80 text-emerald-600 flex items-center justify-center mx-auto mb-4 shadow-2xs">
+              <i class="fa-solid fa-handshake text-2xl"></i>
             </div>
 
-            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200/80 mb-2">
-              Account Closed
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200/80 mb-2">
+              <i class="fa-solid fa-circle-check mr-1"></i>Settled
             </span>
 
             <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">
-              No Active Statement Available
+              Account Settled
             </h2>
 
             <p class="text-xs sm:text-sm text-slate-600 mt-2 max-w-md mx-auto leading-relaxed">
-              There is currently no active statement available for <span class="font-bold text-slate-800">${shopName}</span>. To view previous records, please contact us on WhatsApp to request that the statement history be opened.
+              This account for <span class="font-bold text-slate-800">${shopName}</span> is currently marked as settled with no active statement displayed. To view previous records, please contact us on WhatsApp to request access to the statement history.
             </p>
 
             <div class="mt-6 flex items-center justify-center">
@@ -715,9 +718,9 @@
 
       if (shopStatus.toLowerCase() === "closed") {
         activeContentEl.classList.add('hidden');
-        liveBadge.className = "inline-flex items-center bg-rose-50 text-rose-700 border border-rose-200/80 text-[10px] font-bold px-2 py-0.5 rounded-full";
-        liveDot.className = "w-1.5 h-1.5 bg-rose-500 rounded-full mr-1";
-        liveText.innerText = "CLOSED";
+        liveBadge.className = "inline-flex items-center bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-[10px] font-bold px-2 py-0.5 rounded-full";
+        liveDot.className = "w-1.5 h-1.5 bg-emerald-500 rounded-full mr-1";
+        liveText.innerText = "SETTLED";
         renderClosedShopNotice(appData.shop);
         return;
       }
@@ -737,9 +740,9 @@
       if (shopStatus.toLowerCase() === "inactive") {
         balanceCardEl.classList.add('hidden');
         currentStmtBoxEl.classList.add('hidden');
-        liveBadge.className = "inline-flex items-center bg-amber-50 text-amber-700 border border-amber-200/80 text-[10px] font-bold px-2 py-0.5 rounded-full";
-        liveDot.className = "w-1.5 h-1.5 bg-amber-500 rounded-full mr-1";
-        liveText.innerText = "INACTIVE";
+        liveBadge.className = "inline-flex items-center bg-slate-100 text-slate-700 border border-slate-200/80 text-[10px] font-bold px-2 py-0.5 rounded-full";
+        liveDot.className = "w-1.5 h-1.5 bg-slate-500 rounded-full mr-1";
+        liveText.innerText = "SETTLED";
 
         openMonthKey = null;
         document.getElementById('oldStatementsList').classList.remove('hidden');
@@ -900,7 +903,7 @@
 
       document.getElementById('modalStmtId').innerText = modalStmt.statement_id || "";
       const modalBadge = document.getElementById('modalStmtBadge');
-      const mStatus = modalStmt.status || "Closed";
+      const mStatus = modalStmt.status || "Settled";
       modalBadge.innerText = mStatus;
       modalBadge.className = getStatusBadgeClass(mStatus);
 
@@ -920,12 +923,12 @@
         closeLabel.className = "text-blue-600 text-[10px] font-medium";
         closeVal.className = "font-bold text-blue-700 mt-0.5 text-[11px] sm:text-xs";
       } else if (balCfg.theme === 'negative') {
-        closeLabel.innerText = 'Due from Shamsu';
+        closeLabel.innerText = 'Receivable';
         closeCard.className = "bg-rose-50/80 p-2 rounded-lg border border-rose-200/70";
         closeLabel.className = "text-rose-600 text-[10px] font-medium";
         closeVal.className = "font-bold text-rose-700 mt-0.5 text-[11px] sm:text-xs";
       } else if (balCfg.theme === 'positive') {
-        closeLabel.innerText = 'Due to Shamsu';
+        closeLabel.innerText = 'Payable';
         closeCard.className = "bg-emerald-50/80 p-2 rounded-lg border border-emerald-200/70";
         closeLabel.className = "text-emerald-600 text-[10px] font-medium";
         closeVal.className = "font-bold text-emerald-700 mt-0.5 text-[11px] sm:text-xs";
@@ -1174,7 +1177,7 @@
             if (st.status === 'Open') {
               doc.setTextColor(37, 99, 235);
             } else {
-              doc.setTextColor(225, 29, 72);
+              doc.setTextColor(71, 85, 105);
             }
             doc.text(safeText(st.status || ''), valX, y);
 
