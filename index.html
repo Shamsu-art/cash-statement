@@ -297,15 +297,15 @@
       }
 
       // Personal / Friend rule:
-      // "-" (negative, Red) = Receivable (കിട്ടാനുള്ളത്)
-      // "+" (positive, Green) = Payable (കൊടുക്കാനുള്ളത്)
-      // 0 = Settled
+      // "-" (negative) = Receivable (കിട്ടാനുള്ളത്) -> Green ("positive")
+      // "+" (positive) = Payable (കൊടുക്കാനുള്ളത്) -> Red ("negative")
+      // 0 = Settled -> Slate ("settled")
       if (closeBal < 0) {
         return {
           label: isClosedStmt ? "Closing • Receivable" : "Receivable",
           shortLabel: "Receivable",
           amountText: Math.abs(closeBal).toFixed(2),
-          theme: "negative"
+          theme: "positive"
         };
       }
       if (closeBal > 0) {
@@ -313,7 +313,7 @@
           label: isClosedStmt ? "Closing • Payable" : "Payable",
           shortLabel: "Payable",
           amountText: closeBal.toFixed(2),
-          theme: "positive"
+          theme: "negative"
         };
       }
       return {
@@ -922,13 +922,13 @@
         closeCard.className = "bg-blue-50/70 p-2 rounded-lg border border-blue-200/60";
         closeLabel.className = "text-blue-600 text-[10px] font-medium";
         closeVal.className = "font-bold text-blue-700 mt-0.5 text-[11px] sm:text-xs";
-      } else if (balCfg.theme === 'negative') {
-        closeLabel.innerText = 'Receivable';
+      } else if (balCfg.shortLabel === 'Payable') {
+        closeLabel.innerText = 'Payable';
         closeCard.className = "bg-rose-50/80 p-2 rounded-lg border border-rose-200/70";
         closeLabel.className = "text-rose-600 text-[10px] font-medium";
         closeVal.className = "font-bold text-rose-700 mt-0.5 text-[11px] sm:text-xs";
-      } else if (balCfg.theme === 'positive') {
-        closeLabel.innerText = 'Payable';
+      } else if (balCfg.shortLabel === 'Receivable') {
+        closeLabel.innerText = 'Receivable';
         closeCard.className = "bg-emerald-50/80 p-2 rounded-lg border border-emerald-200/70";
         closeLabel.className = "text-emerald-600 text-[10px] font-medium";
         closeVal.className = "font-bold text-emerald-700 mt-0.5 text-[11px] sm:text-xs";
@@ -1086,9 +1086,9 @@
 
         const closeCardStyle = isShopParty
           ? { bg: [239, 246, 255], fg: [29, 78, 216] }
-          : balCfg.theme === 'negative'
+          : balCfg.shortLabel === 'Payable'
             ? { bg: [255, 241, 242], fg: [225, 29, 72] }
-            : balCfg.theme === 'positive'
+            : balCfg.shortLabel === 'Receivable'
               ? { bg: [236, 253, 245], fg: [5, 150, 105] }
               : { bg: [248, 250, 252], fg: [51, 65, 85] };
 
