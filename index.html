@@ -84,7 +84,7 @@
         <div id="balanceCard" onclick="toggleSummary()" class="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white rounded-2xl shadow-md p-4 sm:p-5 mb-4 sm:mb-5 cursor-pointer transition-all duration-200 hover:shadow-lg border border-slate-800">
           <div class="flex justify-between items-center">
             <div>
-              <p id="balanceLabel" class="text-slate-300 text-[11px] font-semibold uppercase tracking-wider">Available Balance in Hand</p>
+              <p id="balanceLabel" class="text-slate-300 text-[11px] font-semibold uppercase tracking-wider">Available Balance</p>
               <h2 class="text-2xl sm:text-3xl font-extrabold mt-1 tracking-tight flex items-center gap-2">
                 <span id="balanceCurrency">AED</span>
                 <span id="availBalance" class="inline-flex items-center">
@@ -275,6 +275,47 @@
       return curr === "INR" ? "INR" : "AED";
     }
 
+    function getPartyType(shop) {
+      const raw = String(shop?.party_type || shop?.type || shop?.category || "Shop").trim().toLowerCase();
+      if (raw === "friend" || raw === "friends" || raw === "personal" || raw === "family" || raw === "brother" || raw === "cousin") {
+        return "personal";
+      }
+      return "shop";
+    }
+
+    function getBalanceDisplayConfig(shop, stmt, closeBal) {
+      const partyKind = getPartyType(shop);
+      const isClosedStmt = stmt && stmt.status !== "Open";
+
+      if (partyKind === "shop") {
+        return {
+          label: isClosedStmt ? "Closing Balance (Last Statement)" : "Available Balance",
+          amountText: closeBal.toFixed(2),
+          isNegativeTheme: closeBal < 0
+        };
+      }
+
+      if (closeBal < 0) {
+        return {
+          label: isClosedStmt ? "Closing Balance • Payable" : "Payable",
+          amountText: Math.abs(closeBal).toFixed(2),
+          isNegativeTheme: true
+        };
+      }
+      if (closeBal > 0) {
+        return {
+          label: isClosedStmt ? "Closing Balance • Receivable" : "Receivable",
+          amountText: closeBal.toFixed(2),
+          isNegativeTheme: false
+        };
+      }
+      return {
+        label: isClosedStmt ? "Closing Balance • Settled" : "Settled",
+        amountText: "0.00",
+        isNegativeTheme: false
+      };
+    }
+
     function detectCurrencies(data) {
       const found = new Set();
       if (data && data.shop && data.shop.currency) {
@@ -302,7 +343,6 @@
 
     function getStatementsForCurrency(allStmts, curr) {
       if (!Array.isArray(allStmts)) return [];
-      // If only 1 currency exists globally, return all statements untouched
       if (availableCurrencies.length === 1) return allStmts;
 
       return allStmts.filter(st => {
@@ -603,7 +643,7 @@
       noticeEl.classList.remove('hidden');
     }
 
-    function applyBalanceCardTheme(closeBal) {
+    function applyBalanceCardTheme(isNegativeTheme) {
       const card = document.getElementById('balanceCard');
       const label = document.getElementById('balanceLabel');
       const chevBox = document.getElementById('balanceChevronBox');
@@ -611,7 +651,7 @@
       const details = document.getElementById('summaryDetails');
       const subCards = details.querySelectorAll('div');
 
-      if (closeBal < 0) {
+      if (isNegativeTheme) {
         card.className = "bg-gradient-to-br from-rose-950 via-rose-900 to-red-950 text-white rounded-2xl shadow-md p-4 sm:p-5 mb-4 sm:mb-5 cursor-pointer transition-all duration-200 hover:shadow-lg border border-rose-700/80";
         label.className = "text-rose-200 text-[11px] font-semibold uppercase tracking-wider";
         chevBox.className = "bg-rose-500/20 hover:bg-rose-500/30 p-2.5 rounded-full transition";
@@ -719,9 +759,11 @@
       const cashIn = Number(activeStmt.total_cash_in) || 0;
       const cashOut = Number(activeStmt.total_cash_out) || 0;
 
+      const balCfg = getBalanceDisplayConfig(appData.shop, activeStmt, closeBal);
+
       if (isBalanceSynced) {
         setBalanceSpinnerVisible(false);
-        document.getElementById('balanceAmountText').innerText = closeBal.toFixed(2);
+        document.getElementById('balanceAmountText').innerText = balCfg.amountText;
       } else {
         setBalanceSpinnerVisible(true);
       }
@@ -729,14 +771,9 @@
       document.getElementById('sumOpening').innerText = openBal.toFixed(2);
       document.getElementById('sumCashIn').innerText = cashIn.toFixed(2);
       document.getElementById('sumExpense').innerText = cashOut.toFixed(2);
+      document.getElementById('balanceLabel').innerText = balCfg.label;
 
-      if (activeStmt.status !== "Open") {
-        document.getElementById('balanceLabel').innerText = "Closing Balance (Last Statement)";
-      } else {
-        document.getElementById('balanceLabel').innerText = "Available Balance in Hand";
-      }
-
-      applyBalanceCardTheme(closeBal);
+      applyBalanceCardTheme(balCfg.isNegativeTheme);
 
       document.getElementById('currStmtId').innerText = activeStmt.statement_id || "";
       const badge = document.getElementById('currStmtBadge');
@@ -987,8 +1024,12 @@
         const logoDataUrl = await loadImageAsDataUrl(logoSourceUrl, 12);
         const logoFormat = 'PNG';
 
-        // jsPDF default Helvetica does not render ₹ reliably, so use INR in PDF text
         const pdfCurr = getCurrencyTextLabel(activeCurrency);
+        const closeBal = Number(st.closing_balance) || 0;
+        const balCfg = getBalanceDisplayConfig(appData.shop, st, closeBal);
+        const closingCardLabel = getPartyType(appData.shop) === 'shop'
+          ? 'Closing Balance'
+          : (closeBal < 0 ? 'Payable' : (closeBal > 0 ? 'Receivable' : 'Settled'));
 
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' });
@@ -1100,7 +1141,7 @@
               { label: 'Opening Balance', val: `${pdfCurr} ${money(st.opening_balance)}`, bg: [248, 250, 252], fg: [15, 23, 42] },
               { label: 'Total Cash In', val: `${pdfCurr} ${money(st.total_cash_in)}`, bg: [248, 250, 252], fg: [5, 150, 105] },
               { label: 'Total Expense', val: `${pdfCurr} ${money(st.total_cash_out)}`, bg: [248, 250, 252], fg: [225, 29, 72] },
-              { label: 'Closing Balance', val: `${pdfCurr} ${money(st.closing_balance)}`, bg: [239, 246, 255], fg: [29, 78, 216] }
+              { label: closingCardLabel, val: `${pdfCurr} ${balCfg.amountText}`, bg: [239, 246, 255], fg: [29, 78, 216] }
             ];
 
             summaryCards.forEach((c, idx) => {
