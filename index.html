@@ -188,8 +188,8 @@
       <div class="grid grid-cols-4 gap-1.5 sm:gap-2 p-2.5 sm:p-3 bg-slate-50/50 text-center border-b border-slate-200 text-xs">
         <div class="bg-white p-2 rounded-lg border border-slate-200/60"><p class="text-slate-400 text-[10px] font-medium">Opening</p><p id="mOpen" class="font-bold text-slate-800 mt-0.5 text-[11px] sm:text-xs"></p></div>
         <div class="bg-white p-2 rounded-lg border border-slate-200/60"><p class="text-slate-400 text-[10px] font-medium">Cash In</p><p id="mIn" class="font-bold text-emerald-600 mt-0.5 text-[11px] sm:text-xs"></p></div>
-        <div class="bg-white p-2 rounded-lg border border-slate-200/60"><p class="text-slate-400 text-[10px] font-medium">Expense</p><p id="mOut" class="font-bold text-rose-600 mt-0.5 text-[11px] sm:text-xs"></p></div>
-        <div class="bg-blue-50/70 p-2 rounded-lg border border-blue-200/60"><p class="text-blue-600 text-[10px] font-medium">Closing</p><p id="mClose" class="font-bold text-blue-700 mt-0.5 text-[11px] sm:text-xs"></p></div>
+        <div class="bg-white p-2 rounded-lg border border-slate-200/60"><p id="mExpLabel" class="text-slate-400 text-[10px] font-medium">Expense</p><p id="mOut" class="font-bold text-rose-600 mt-0.5 text-[11px] sm:text-xs"></p></div>
+        <div id="mCloseCard" class="bg-blue-50/70 p-2 rounded-lg border border-blue-200/60"><p id="mCloseLabel" class="text-blue-600 text-[10px] font-medium">Closing</p><p id="mClose" class="font-bold text-blue-700 mt-0.5 text-[11px] sm:text-xs"></p></div>
       </div>
 
       <!-- History Modal Cash In / Cash Out Filter -->
@@ -291,7 +291,7 @@
         return {
           label: isClosedStmt ? "Closing Balance (Last Statement)" : "Available Balance",
           amountText: closeBal.toFixed(2),
-          isNegativeTheme: closeBal < 0
+          theme: closeBal < 0 ? "negative" : "neutral"
         };
       }
 
@@ -299,20 +299,20 @@
         return {
           label: isClosedStmt ? "Closing Balance • Payable" : "Payable",
           amountText: Math.abs(closeBal).toFixed(2),
-          isNegativeTheme: true
+          theme: "negative"
         };
       }
       if (closeBal > 0) {
         return {
           label: isClosedStmt ? "Closing Balance • Receivable" : "Receivable",
           amountText: closeBal.toFixed(2),
-          isNegativeTheme: false
+          theme: "positive"
         };
       }
       return {
         label: isClosedStmt ? "Closing Balance • Settled" : "Settled",
         amountText: "0.00",
-        isNegativeTheme: false
+        theme: "settled"
       };
     }
 
@@ -561,6 +561,10 @@
               ${grp.items.map(({ stmt, origIndex }) => {
                 const stClose = Number(stmt.closing_balance) || 0;
                 const stStatus = stmt.status || 'Closed';
+                const stCfg = getBalanceDisplayConfig(appData.shop, stmt, stClose);
+                const subLabel = getPartyType(appData.shop) === 'shop'
+                  ? 'Closing Bal'
+                  : (stClose < 0 ? 'Payable' : (stClose > 0 ? 'Receivable' : 'Settled'));
                 return `
                   <div onclick="openStmtModal(${origIndex})" class="bg-gradient-to-r from-white via-white to-slate-50/80 p-3 sm:p-3.5 rounded-xl border border-slate-200/90 flex justify-between items-center cursor-pointer hover:border-blue-400 hover:shadow-xs transition gap-2">
                     <div class="min-w-0">
@@ -574,8 +578,8 @@
                       </div>
                     </div>
                     <div class="text-right shrink-0">
-                      <p class="text-[10px] text-slate-400 font-medium uppercase">Closing Bal</p>
-                      <p class="font-extrabold text-xs sm:text-sm text-slate-800 mt-0.5">${currSym} ${stClose.toFixed(2)}</p>
+                      <p class="text-[10px] text-slate-400 font-medium uppercase">${subLabel}</p>
+                      <p class="font-extrabold text-xs sm:text-sm text-slate-800 mt-0.5">${currSym} ${stCfg.amountText}</p>
                     </div>
                   </div>
                 `;
@@ -643,7 +647,7 @@
       noticeEl.classList.remove('hidden');
     }
 
-    function applyBalanceCardTheme(isNegativeTheme) {
+    function applyBalanceCardTheme(theme) {
       const card = document.getElementById('balanceCard');
       const label = document.getElementById('balanceLabel');
       const chevBox = document.getElementById('balanceChevronBox');
@@ -651,7 +655,7 @@
       const details = document.getElementById('summaryDetails');
       const subCards = details.querySelectorAll('div');
 
-      if (isNegativeTheme) {
+      if (theme === "negative") {
         card.className = "bg-gradient-to-br from-rose-950 via-rose-900 to-red-950 text-white rounded-2xl shadow-md p-4 sm:p-5 mb-4 sm:mb-5 cursor-pointer transition-all duration-200 hover:shadow-lg border border-rose-700/80";
         label.className = "text-rose-200 text-[11px] font-semibold uppercase tracking-wider";
         chevBox.className = "bg-rose-500/20 hover:bg-rose-500/30 p-2.5 rounded-full transition";
@@ -659,6 +663,15 @@
         details.className = "hidden mt-4 pt-3.5 border-t border-rose-300/20 grid grid-cols-3 gap-2 text-center";
         subCards.forEach(sc => {
           sc.className = "bg-rose-950/50 rounded-xl p-2 border border-rose-400/20";
+        });
+      } else if (theme === "positive") {
+        card.className = "bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-950 text-white rounded-2xl shadow-md p-4 sm:p-5 mb-4 sm:mb-5 cursor-pointer transition-all duration-200 hover:shadow-lg border border-emerald-700/80";
+        label.className = "text-emerald-200 text-[11px] font-semibold uppercase tracking-wider";
+        chevBox.className = "bg-emerald-500/20 hover:bg-emerald-500/30 p-2.5 rounded-full transition";
+        chevIcon.className = "fa-solid fa-chevron-down text-emerald-100 transition-transform duration-200";
+        details.className = "hidden mt-4 pt-3.5 border-t border-emerald-300/20 grid grid-cols-3 gap-2 text-center";
+        subCards.forEach(sc => {
+          sc.className = "bg-emerald-950/50 rounded-xl p-2 border border-emerald-400/20";
         });
       } else {
         card.className = "bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white rounded-2xl shadow-md p-4 sm:p-5 mb-4 sm:mb-5 cursor-pointer transition-all duration-200 hover:shadow-lg border border-slate-800";
@@ -746,6 +759,7 @@
         document.getElementById('sumOpening').innerText = "0.00";
         document.getElementById('sumCashIn').innerText = "0.00";
         document.getElementById('sumExpense').innerText = "0.00";
+        document.getElementById('sumExpLabel').innerText = getPartyType(appData.shop) === 'shop' ? 'Expense' : 'Cash Out';
         document.getElementById('txList').innerHTML = `<p class="p-8 text-center text-xs font-medium text-slate-400">No ${getCurrencyTextLabel(activeCurrency)} statements recorded yet.</p>`;
         renderOldStatementsGrouped([], 1);
         return;
@@ -770,10 +784,11 @@
 
       document.getElementById('sumOpening').innerText = openBal.toFixed(2);
       document.getElementById('sumCashIn').innerText = cashIn.toFixed(2);
+      document.getElementById('sumExpLabel').innerText = getPartyType(appData.shop) === 'shop' ? 'Expense' : 'Cash Out';
       document.getElementById('sumExpense').innerText = cashOut.toFixed(2);
       document.getElementById('balanceLabel').innerText = balCfg.label;
 
-      applyBalanceCardTheme(balCfg.isNegativeTheme);
+      applyBalanceCardTheme(balCfg.theme);
 
       document.getElementById('currStmtId').innerText = activeStmt.statement_id || "";
       const badge = document.getElementById('currStmtBadge');
@@ -877,6 +892,10 @@
       modalFilter = 'All';
       setFilterTabStyles('modal', 'All');
 
+      const isShop = getPartyType(appData.shop) === 'shop';
+      const closeBal = Number(modalStmt.closing_balance) || 0;
+      const balCfg = getBalanceDisplayConfig(appData.shop, modalStmt, closeBal);
+
       document.getElementById('modalStmtId').innerText = modalStmt.statement_id || "";
       const modalBadge = document.getElementById('modalStmtBadge');
       const mStatus = modalStmt.status || "Closed";
@@ -886,8 +905,36 @@
       document.getElementById('modalStmtPeriod').innerHTML = formatPeriodHTML(modalStmt.from_date || "", modalStmt.to_date || "");
       document.getElementById('mOpen').innerText = (Number(modalStmt.opening_balance) || 0).toFixed(2);
       document.getElementById('mIn').innerText = (Number(modalStmt.total_cash_in) || 0).toFixed(2);
+      document.getElementById('mExpLabel').innerText = isShop ? 'Expense' : 'Cash Out';
       document.getElementById('mOut').innerText = (Number(modalStmt.total_cash_out) || 0).toFixed(2);
-      document.getElementById('mClose').innerText = (Number(modalStmt.closing_balance) || 0).toFixed(2);
+
+      const closeCard = document.getElementById('mCloseCard');
+      const closeLabel = document.getElementById('mCloseLabel');
+      const closeVal = document.getElementById('mClose');
+
+      if (isShop) {
+        closeLabel.innerText = 'Closing';
+        closeCard.className = "bg-blue-50/70 p-2 rounded-lg border border-blue-200/60";
+        closeLabel.className = "text-blue-600 text-[10px] font-medium";
+        closeVal.className = "font-bold text-blue-700 mt-0.5 text-[11px] sm:text-xs";
+      } else if (closeBal < 0) {
+        closeLabel.innerText = 'Payable';
+        closeCard.className = "bg-rose-50/80 p-2 rounded-lg border border-rose-200/70";
+        closeLabel.className = "text-rose-600 text-[10px] font-medium";
+        closeVal.className = "font-bold text-rose-700 mt-0.5 text-[11px] sm:text-xs";
+      } else if (closeBal > 0) {
+        closeLabel.innerText = 'Receivable';
+        closeCard.className = "bg-emerald-50/80 p-2 rounded-lg border border-emerald-200/70";
+        closeLabel.className = "text-emerald-600 text-[10px] font-medium";
+        closeVal.className = "font-bold text-emerald-700 mt-0.5 text-[11px] sm:text-xs";
+      } else {
+        closeLabel.innerText = 'Settled';
+        closeCard.className = "bg-slate-100 p-2 rounded-lg border border-slate-200/70";
+        closeLabel.className = "text-slate-600 text-[10px] font-medium";
+        closeVal.className = "font-bold text-slate-700 mt-0.5 text-[11px] sm:text-xs";
+      }
+      closeVal.innerText = balCfg.amountText;
+
       renderTransactions(modalStmt.transactions || [], 'modalTxList', 'All');
       document.getElementById('stmtModal').classList.remove('hidden');
     }
@@ -1027,9 +1074,20 @@
         const pdfCurr = getCurrencyTextLabel(activeCurrency);
         const closeBal = Number(st.closing_balance) || 0;
         const balCfg = getBalanceDisplayConfig(appData.shop, st, closeBal);
-        const closingCardLabel = getPartyType(appData.shop) === 'shop'
+        const isShopParty = getPartyType(appData.shop) === 'shop';
+
+        const expenseLabel = isShopParty ? 'Total Expense' : 'Cash Out';
+        const closingCardLabel = isShopParty
           ? 'Closing Balance'
           : (closeBal < 0 ? 'Payable' : (closeBal > 0 ? 'Receivable' : 'Settled'));
+
+        const closeCardStyle = isShopParty
+          ? { bg: [239, 246, 255], fg: [29, 78, 216] }
+          : closeBal < 0
+            ? { bg: [255, 241, 242], fg: [225, 29, 72] }
+            : closeBal > 0
+              ? { bg: [236, 253, 245], fg: [5, 150, 105] }
+              : { bg: [248, 250, 252], fg: [51, 65, 85] };
 
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' });
@@ -1140,8 +1198,8 @@
             const summaryCards = [
               { label: 'Opening Balance', val: `${pdfCurr} ${money(st.opening_balance)}`, bg: [248, 250, 252], fg: [15, 23, 42] },
               { label: 'Total Cash In', val: `${pdfCurr} ${money(st.total_cash_in)}`, bg: [248, 250, 252], fg: [5, 150, 105] },
-              { label: 'Total Expense', val: `${pdfCurr} ${money(st.total_cash_out)}`, bg: [248, 250, 252], fg: [225, 29, 72] },
-              { label: closingCardLabel, val: `${pdfCurr} ${balCfg.amountText}`, bg: [239, 246, 255], fg: [29, 78, 216] }
+              { label: expenseLabel, val: `${pdfCurr} ${money(st.total_cash_out)}`, bg: [248, 250, 252], fg: [225, 29, 72] },
+              { label: closingCardLabel, val: `${pdfCurr} ${balCfg.amountText}`, bg: closeCardStyle.bg, fg: closeCardStyle.fg }
             ];
 
             summaryCards.forEach((c, idx) => {
